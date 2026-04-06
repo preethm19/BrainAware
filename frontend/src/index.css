@@ -1,0 +1,229 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ══════════════════════════════════════════════════════════════
+   BRAIN//AWARE  —  Global Theme
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  --cyan: #00f0ff;
+  --cyan-dim: rgba(0, 240, 255, 0.35);
+  --green: #00ff88;
+  --amber: #ffaa00;
+  --red: #ff3355;
+  --panel-bg: rgba(0, 12, 20, 0.72);
+  --panel-border: rgba(0, 240, 255, 0.07);
+  --text-primary: #d0e8f0;
+  --text-secondary: #4a7a8a;
+}
+
+/* ── Reset ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #000408;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Grid background ───────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Subtle radial vignette ────────────────────────────────── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0, 0, 0, 0.5) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+/* ── Custom scrollbar ──────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.15);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.3); }
+
+/* ══════════════════════════════════════════════════════════════
+   Utility classes
+   ══════════════════════════════════════════════════════════════ */
+
+/* Glass panel */
+.glass-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Section header label */
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  opacity: 0.7;
+}
+
+/* Glowing text */
+.glow-text {
+  text-shadow: 0 0 8px var(--cyan-dim), 0 0 20px rgba(0, 240, 255, 0.12);
+}
+
+/* Cyan glow border on hover */
+.glow-border-hover {
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.glow-border-hover:hover {
+  border-color: rgba(0, 240, 255, 0.2) !important;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.06), inset 0 0 12px rgba(0, 240, 255, 0.03);
+}
+
+/* Monospace data value */
+.data-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status tag pill */
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+/* Animated number update flash */
+@keyframes value-flash {
+  0% { color: var(--cyan); text-shadow: 0 0 6px var(--cyan); }
+  100% { color: inherit; text-shadow: none; }
+}
+.value-update {
+  animation: value-flash 0.6s ease-out;
+}
+
+/* ── Scan-line overlay ─────────────────────────────────────── */
+.scan-lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+.scan-lines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.015) 2px,
+    rgba(0, 0, 0, 0.015) 4px
+  );
+}
+.scan-lines::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.06) 20%,
+    rgba(0, 240, 255, 0.06) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.04);
+  animation: scan 8s linear infinite;
+}
+
+/* ── Chat slide-in ──────────────────────────────────────────── */
+.chat-panel-enter {
+  transform: translateX(100%);
+  opacity: 0;
+}
+.chat-panel-active {
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+.chat-panel-exit {
+  transform: translateX(100%);
+  opacity: 0;
+  transition: transform 0.3s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.2s ease;
+}
+
+/* ── EEG overlay entrance ───────────────────────────────────── */
+.eeg-panel-enter {
+  animation: eegSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes eegSlideIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── Custom range slider ───────────────────────────────────── */
+.eeg-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  border-radius: 4px;
+}
+.eeg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--slider-color, #00f0ff);
+  box-shadow: 0 0 6px var(--slider-color, #00f0ff);
+  cursor: pointer;
+  margin-top: -1px;
+}
+.eeg-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--slider-color, #00f0ff);
+  box-shadow: 0 0 6px var(--slider-color, #00f0ff);
+  cursor: pointer;
+  border: none;
+}
+
+/* ── Three.js canvas glow ───────────────────────────────────── */
+.brain-canvas-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(ellipse at 50% 48%, rgba(0, 240, 255, 0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
