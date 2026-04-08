@@ -1,350 +1,432 @@
-import { useRef, useMemo, useState, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Line } from '@react-three/drei';
-import * as THREE from 'three';
+import { useRef, useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import clsx from 'clsx';
 
-/* ═══════════════════════════════════════════════════════════════
-   BrainViewer — 3D realistic brain model with mood-reactive glow
-   ═══════════════════════════════════════════════════════════════
-   High-detail procedural mesh with detailed gyri/sulci, 
-   holographic transmission material, relevant region highlight,
-   and view mode transitions (SAGITTAL, AXIAL, CORONAL).
-*/
+/* ═══════════════════════════════════════════════════════════════════
+   BrainViewer — Spline 3D brain with mood-reactive glassmorphic
+   hotspot overlays, view tabs, and spring-back orbit rotation.
 
+   Features:
+   • Spline scene fills the main content area with a dark grid BG
+   • Mouse drag rotates the brain; on release it springs back to
+     the default centered position with smooth easing
+   • 3 view tabs (SAGITTAL | AXIAL | CORONAL) at the bottom
+   • Mood-based hotspot labels projected onto the Spline canvas
+     via 3D → 2D perspective mapping tracked by pointer capture
+   ══════════════════════════════════════════════════════════════════ */
+
+// ── Spline scene URL ─────────────────────────────────────────────
+const SPLINE_SCENE_URL = 'https://prod.spline.design/sr1efUAW0vsXZWzw/scene.splinecode?v=2';
+
+// ── Lazy-load Spline for code-splitting ──────────────────────────
+const SplineLazy = lazy(() => import('@splinetool/react-spline'));
+
+// ── Auto-rotation speed (rad / frame at ~60 fps) ─────────────────
+const ROTATION_SPEED = 0.001;
+
+// ── Pointer-drag sensitivity (rad / px) ──────────────────────────
+const DRAG_SENSITIVITY = 0.007;
+
+// ── Spring-back lerp factor (0–1, higher = snappier return) ──────
+const SPRING_FACTOR = 0.06;
+
+// ── Mood → colour palette ────────────────────────────────────────
 const MOOD_COLOR = {
-  Relaxed: '#00ff88',
-  Neutral: '#00f0ff',
+  Relaxed:  '#00ff88',
+  Neutral:  '#00f0ff',
   Stressed: '#ffaa00',
-  Anxious: '#ff3355',
+  Anxious:  '#ff3355',
 };
 
-// Target regions to highlight based on mood
-const REGION_TARGETS = {
-  Relaxed: new THREE.Vector3(-0.4, -0.6, -0.3),  // Lower brain / parasympathetic
-  Neutral: new THREE.Vector3(0.0, 0.0, 0.0),     // Center
-  Stressed: new THREE.Vector3(0.6, 0.5, 0.6),    // Frontal cortex (stress response)
-  Anxious: new THREE.Vector3(0.3, -0.3, 0.5),    // Amygdala area
+// ── Mood → brain-region 3D anchor point (unit sphere)
+//    x = right(+)/left(−)  y = superior(+)/inferior(−)
+//    z = anterior(+)/posterior(−) ──────────────────────────────────
+const MOOD_REGION = {
+  Stressed: { label: 'Prefrontal Cortex',    sublabel: 'Executive Function / Stress Response', pt: { x:  0.05, y:  0.60, z:  0.75 } },
+  Anxious:  { label: 'Amygdala / Limbic',    sublabel: 'Fear & Anxiety Processing',           pt: { x: -0.52, y: -0.12, z:  0.28 } },
+  Relaxed:  { label: 'Default Mode Network', sublabel: 'Resting State / Calm',                pt: { x:  0.08, y:  0.28, z: -0.72 } },
+  Neutral:  { label: 'Thalamus',             sublabel: 'Central Relay / Resting',             pt: { x:  0.00, y: -0.05, z:  0.08 } },
 };
 
-/* ── Brain mesh — realistic high-detail procedural shape ──────── */
-
-function BrainMesh({ mood, eegBands, viewMode }) {
-  const groupRef = useRef();
-  const solidRef = useRef();
-  const glowRef = useRef();
-  const wireframeRef = useRef();
-
-  const color = MOOD_COLOR[mood] || '#00f0ff';
-
-  // Procedural brain generation
-  const geometry = useMemo(() => {
-    // High detail for gyri/sulci realism
-    const geo = new THREE.IcosahedronGeometry(1.1, 24);
-    const pos = geo.attributes.position;
-    
-    // Quick sine noise for folds
-    const noise = (x, y, z) => {
-      let n = 0;
-      n += 0.05 * Math.sin(12 * x) * Math.cos(10 * y);
-      n += 0.02 * Math.sin(20 * z + x * 10) * Math.cos(25 * x);
-      n += 0.015 * Math.sin(35 * x + y) * Math.cos(30 * z);
-      return n;
-    };
-
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      
-      // Calculate spherical coordinates for base transformations
-      const len = Math.sqrt(x * x + y * y + z * z);
-      let nx = x / len, ny = y / len, nz = z / len;
-
-      let r = 1.0;
-      
-      // 1. Overall Brain Bounding Shape
-      // Elongate front-to-back (z axis)
-      r *= 1.0 + 0.15 * nz * nz;
-      // Flatten the bottom (y < 0) slightly
-      if (ny < -0.1) r *= (1.0 + 0.4 * (ny + 0.1));
-      // Temporal lobe wide bulges
-      r *= 1.0 + 0.05 * nx * nx * (ny < 0 ? 1 : 0);
-
-      // 2. Fissures
-      // Longitudinal Fissure (splits left/right hemispheres)
-      const fissureWeight = Math.max(0, 1.0 - Math.abs(nx) * 5.0);
-      r -= 0.12 * Math.pow(fissureWeight, 2.0);
-      
-      // Sylvian Fissure (lateral sulcus separating frontal from temporal)
-      const sylvian = Math.exp(-15.0 * (Math.pow(ny - 0.1 * nz, 2.0) + Math.pow(Math.abs(nx) - 0.7, 2.0)));
-      r -= 0.04 * sylvian;
-
-      // 3. Cortical Folds (Gyri and Sulci)
-      // We scale the noise by the basic radius to keep it mapped to the surface
-      r += noise(nx * 1.5, ny * 1.5, nz * 1.5) * (1.0 - fissureWeight * 0.5);
-
-      // Cerebellum (bulge at bottom back)
-      const cerebellum = Math.exp(-10.0 * (Math.pow(ny + 0.7, 2.0) + Math.pow(nz + 0.6, 2.0) + Math.pow(nx, 2.0)));
-      r += 0.1 * cerebellum;
-
-      pos.setXYZ(i, nx * r, ny * r * 1.1, nz * r * 1.2);
-    }
-    
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  // Update target glow region and colors smoothly
-  useFrame((state, delta) => {
-    if (!groupRef.current) return;
-
-    // Slow rotation
-    groupRef.current.rotation.y += delta * 0.1;
-    // Slight breathing
-    groupRef.current.scale.setScalar(1 + 0.003 * Math.sin(state.clock.elapsedTime));
-
-    const targetColor = new THREE.Color(color);
-    
-    // Update solid interior brain
-    if (solidRef.current) {
-      solidRef.current.material.color.lerp(targetColor.clone().multiplyScalar(0.3), 0.02);
-      solidRef.current.material.emissive.lerp(targetColor, 0.02);
-    }
-    
-    // Update wireframe mesh overlays
-    if (wireframeRef.current) {
-      wireframeRef.current.material.color.lerp(targetColor, 0.02);
-    }
-
-    // Update active region glow position & intensity
-    if (glowRef.current) {
-      const targetPos = REGION_TARGETS[mood] || REGION_TARGETS.Neutral;
-      glowRef.current.position.lerp(targetPos, 0.05);
-      glowRef.current.material.color.lerp(targetColor, 0.05);
-      
-      // Pulse intensity based on EEG bands
-      const intensity = eegBands ? (eegBands.alpha * 0.5 + eegBands.beta * 0.5) : 0.5;
-      const alpha = 0.1 + 0.15 * Math.sin(state.clock.elapsedTime * 3) + intensity * 0.2;
-      glowRef.current.material.opacity = THREE.MathUtils.lerp(glowRef.current.material.opacity, alpha, 0.1);
-    }
-  });
-
-  return (
-    <group ref={groupRef}>
-      {/* 1. Core opaque deep material to give it volume */}
-      <mesh geometry={geometry}>
-        <meshPhongMaterial
-          color="#00020a"
-          transparent
-          opacity={0.8}
-          shininess={10}
-          depthWrite={true}
-        />
-      </mesh>
-
-      {/* 2. Holographic skin / translucent layer */}
-      <mesh ref={solidRef} geometry={geometry}>
-        <meshPhysicalMaterial
-          color="#1a2a4a"
-          emissive={color}
-          emissiveIntensity={0.2}
-          roughness={0.2}
-          metalness={1.0}
-          transparent
-          opacity={0.35}
-          transmission={0.4} // Glass-like
-          thickness={0.5}
-          envMapIntensity={2.0}
-        />
-      </mesh>
-
-      {/* 3. Detailed outer wireframe for the "medical scan" grid look */}
-      <mesh ref={wireframeRef} geometry={geometry} scale={1.01}>
-        <meshBasicMaterial
-          color={color}
-          wireframe
-          transparent
-          opacity={0.06}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </mesh>
-
-      {/* 4. Active region glowing highlight sphere */}
-      <mesh ref={glowRef} scale={0.4}>
-        <sphereGeometry args={[1, 32, 32]} />
-        <meshBasicMaterial 
-          color={color} 
-          transparent 
-          opacity={0.2} 
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </mesh>
-    </group>
-  );
+/* ══════════════════════════════════════════════════════════════════
+   3D → 2D perspective projection
+   Rotates a 3D region anchor by the current yaw / pitch, then maps
+   it to screen-space coordinates within the container.
+   ══════════════════════════════════════════════════════════════════ */
+function project(pt, rot, W, H) {
+  const { yaw, pitch } = rot;
+  const cY = Math.cos(yaw),   sY = Math.sin(yaw);
+  const cX = Math.cos(pitch), sX = Math.sin(pitch);
+  const x1 =  pt.x * cY + pt.z * sY;
+  const z1 = -pt.x * sY + pt.z * cY;
+  const y2 =  pt.y * cX - z1 * sX;
+  const z2 =  pt.y * sX + z1 * cX;
+  const cam = 3.2;
+  const sc  = cam / (cam + z2 * 0.55);
+  const R   = Math.min(W, H) * 0.38;
+  return { x: W / 2 + x1 * sc * R, y: H / 2 - y2 * sc * R, depth: z2, visible: z2 > -0.25 };
 }
 
-/* ── Holographic grid lines and reference rings ───────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   HotspotBubble — Glassmorphic callout with SVG connector
+   Includes dual pulsing rings, dashed marching-ants connector,
+   region label, sublabel, and α / β / θ micro-readout.
+   ══════════════════════════════════════════════════════════════════ */
+function HotspotBubble({ hotspot, region, moodColor, eegBands, W, H, moodKey }) {
+  const [visible, setVisible] = useState(false);
+  const prevMood = useRef(moodKey);
 
-function HoloEnvironment() {
-  const ref = useRef();
-  useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y -= delta * 0.05;
-  });
+  // Smooth fade-in on mood change
+  useEffect(() => {
+    if (moodKey !== prevMood.current) { setVisible(false); prevMood.current = moodKey; }
+    const t = setTimeout(() => setVisible(true), 150);
+    return () => clearTimeout(t);
+  }, [moodKey]);
 
-  return (
-    <group ref={ref}>
-      {/* Outer measurement ring */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.8}>
-        <torusGeometry args={[1, 0.003, 16, 100]} />
-        <meshBasicMaterial color="#00f0ff" transparent opacity={0.15} />
-      </mesh>
-      {/* Inner reference ring */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.5}>
-        <torusGeometry args={[1, 0.001, 16, 100]} />
-        <meshBasicMaterial color="#00f0ff" transparent opacity={0.05} />
-      </mesh>
-    </group>
-  );
-}
-
-/* ── Camera controller for view tabs ──────────────────────────── */
-
-function CameraHandler({ viewMode }) {
-  const controlsRef = useRef();
-
-  const getTargetPosition = () => {
-    switch (viewMode) {
-      case 'SAGITTAL': return new THREE.Vector3(4.8, 0, 0.1);    // Looking from side
-      case 'CORONAL':  return new THREE.Vector3(0, 0, 4.8);      // Looking from front
-      case 'AXIAL':    return new THREE.Vector3(0, 4.8, 0.1);    // Looking from top
-      default:         return new THREE.Vector3(0, 4.8, 0.1);
-    }
-  };
-
-  useFrame((state, delta) => {
-    if (!controlsRef.current) return;
-    
-    // Smoothly animate camera to target
-    const targetPos = getTargetPosition();
-    state.camera.position.lerp(targetPos, delta * 3.0);
-    
-    // Keep camera looking at center
-    state.camera.lookAt(0, 0, 0);
-    controlsRef.current.target.lerp(new THREE.Vector3(0, 0, 0), delta * 3.0);
-  });
+  // Position card on opposite side of anchor to avoid overlap
+  const bOffX = hotspot.x > W * 0.55 ? -210 : 28;
+  const bOffY = hotspot.y > H * 0.65 ? -80 : hotspot.y < H * 0.25 ? 28 : -40;
+  const lineEndX = bOffX > 0 ? hotspot.x + bOffX - 4 : hotspot.x + bOffX + 200;
+  const lineEndY = hotspot.y + bOffY + 30;
 
   return (
-    <OrbitControls
-      ref={controlsRef}
-      enablePan={false}
-      enableZoom={true}
-      minDistance={2.5}
-      maxDistance={8}
-      // Damping allows manual override but lets it snap back when view tabs change
-      enableDamping={true}
-      dampingFactor={0.05}
-    />
-  );
-}
+    <div
+      className={clsx('transition-all duration-500', visible ? 'opacity-100 scale-100' : 'opacity-0 scale-90')}
+      style={{ transformOrigin: `${hotspot.x}px ${hotspot.y}px` }}
+    >
+      {/* SVG layer: pulsing rings + anchor dot + dashed connector */}
+      <svg className="absolute inset-0 w-full h-full" style={{ overflow: 'visible', pointerEvents: 'none' }} aria-hidden="true">
+        {/* Expanding ring 1 */}
+        <circle cx={hotspot.x} cy={hotspot.y} r="10" fill="none"
+          stroke={moodColor} strokeWidth="1.5" opacity="0.6">
+          <animate attributeName="r"       values="8;24;8"    dur="2.4s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.6;0;0.6" dur="2.4s" repeatCount="indefinite" />
+        </circle>
+        {/* Expanding ring 2 (phase offset) */}
+        <circle cx={hotspot.x} cy={hotspot.y} r="10" fill="none"
+          stroke={moodColor} strokeWidth="1" opacity="0.3">
+          <animate attributeName="r"       values="12;30;12"  dur="2.4s" begin="0.7s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.3;0;0.3" dur="2.4s" begin="0.7s" repeatCount="indefinite" />
+        </circle>
+        {/* Solid anchor dot */}
+        <circle cx={hotspot.x} cy={hotspot.y} r="5" fill={moodColor} opacity="0.9"
+          style={{ filter: `drop-shadow(0 0 8px ${moodColor})` }} />
+        {/* Inner bright core */}
+        <circle cx={hotspot.x} cy={hotspot.y} r="2" fill="white" opacity="0.85" />
+        {/* Dashed marching-ants connector */}
+        <line x1={hotspot.x} y1={hotspot.y} x2={lineEndX} y2={lineEndY}
+          stroke={moodColor} strokeWidth="1.2" strokeDasharray="6,4" opacity="0.5">
+          <animate attributeName="strokeDashoffset" values="0;20" dur="1.5s" repeatCount="indefinite" />
+        </line>
+      </svg>
 
-/* ── Data overlay & Tabs (UI) ─────────────────────────────────── */
-
-function DataOverlay({ brain, mood, viewMode, setViewMode }) {
-  const moodColor = MOOD_COLOR[mood.current] || '#00f0ff';
-  
-  return (
-    <div className="absolute inset-0 pointer-events-none select-none z-10 flex flex-col justify-between">
-      
-      {/* Top section: Scan sequence & Mood */}
-      <div className="flex justify-center pt-6 relative">
-        <div className="glass-panel px-4 py-1.5 border border-cyan-glow/20 rounded-md">
-          <span className="font-mono text-[10px] text-cyan-glow tracking-[2px] uppercase">
-            SCAN_SEQ: T2_{viewMode}_04
-          </span>
-        </div>
-
-        {/* Mood indicator floating to the right */}
-        <div className="absolute top-6 right-6">
-          <div className="glass-panel rounded-full px-4 py-1.5 flex items-center gap-2 border"
-               style={{ borderColor: moodColor + '30' }}>
-            <span
-              className="w-1.5 h-1.5 rounded-full animate-pulse"
-              style={{ background: moodColor, boxShadow: `0 0 8px ${moodColor}` }}
-            />
-            <span className="font-mono text-[10px] font-bold tracking-[1.5px] uppercase" style={{ color: moodColor }}>
-              {mood.current}
-            </span>
+      {/* Glassmorphic info bubble */}
+      <div className="absolute rounded-xl px-4 py-3 border"
+        style={{
+          left: hotspot.x + bOffX, top: hotspot.y + bOffY,
+          borderColor: moodColor + '50',
+          boxShadow: `0 0 30px ${moodColor}20, 0 0 1px ${moodColor}80, inset 0 0 20px rgba(0,0,0,0.3)`,
+          minWidth: 205,
+          transition: 'left 60ms linear, top 60ms linear',
+          backdropFilter: 'blur(16px)',
+          background: 'rgba(0, 8, 16, 0.78)',
+        }}>
+        <div className="flex items-start gap-2.5">
+          {/* Glowing status badge */}
+          <div className="relative mt-1 shrink-0">
+            <div className="w-2.5 h-2.5 rounded-full"
+              style={{ background: moodColor, boxShadow: `0 0 10px ${moodColor}, 0 0 4px ${moodColor}` }} />
+            <div className="absolute inset-0 w-2.5 h-2.5 rounded-full animate-ping"
+              style={{ background: moodColor, opacity: 0.3 }} />
           </div>
-        </div>
-      </div>
-
-      {/* Bottom section: View Tabs */}
-      <div className="flex justify-center pb-6">
-        <div className="flex border border-panel-border rounded bg-[rgba(0,10,20,0.6)] backdrop-blur px-1 py-1 gap-1 pointer-events-auto backdrop-saturate-150 shadow-[0_0_20px_rgba(0,240,255,0.05)]">
-          {['SAGITTAL', 'AXIAL', 'CORONAL'].map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className={clsx(
-                'font-mono text-[10px] font-bold tracking-[2px] px-5 py-1.5 rounded transition-all duration-300',
-                viewMode === mode
-                  ? 'bg-cyan-glow text-[#000] shadow-[0_0_10px_rgba(0,240,255,0.4)]'
-                  : 'text-[#4a8a9a] hover:text-cyan-glow hover:bg-[rgba(0,240,255,0.05)]'
-              )}
-            >
-              {mode}
-            </button>
-          ))}
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-bold tracking-[0.8px] leading-tight"
+              style={{ color: moodColor }}>
+              {region.label}
+            </p>
+            <p className="font-mono text-[9px] text-[#5a8a9a] tracking-[0.4px] mt-1 leading-tight">
+              {region.sublabel}
+            </p>
+            {/* Gradient separator */}
+            <div className="mt-2 h-px w-full"
+              style={{ background: `linear-gradient(90deg, ${moodColor}55, transparent)` }} />
+            {/* EEG band micro-readout */}
+            <div className="flex items-center gap-3 mt-1.5">
+              <p className="font-mono text-[8px] text-[#3a6a7a] tracking-[0.3px]">
+                α {((eegBands?.alpha ?? 0.5) * 100).toFixed(0)}%
+              </p>
+              <p className="font-mono text-[8px] text-[#3a6a7a] tracking-[0.3px]">
+                β {((eegBands?.beta ?? 0.5) * 100).toFixed(0)}%
+              </p>
+              <p className="font-mono text-[8px] text-[#3a6a7a] tracking-[0.3px]">
+                θ {((eegBands?.theta ?? 0.5) * 100).toFixed(0)}%
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-/* ── Main export ────────────────────────────────────────────── */
-
+/* ══════════════════════════════════════════════════════════════════
+   MAIN COMPONENT
+   Renders the Spline 3D brain with mood-reactive HTML overlays,
+   spring-back drag rotation, and view tabs.
+   Props:
+     brain    — { activeRegion, neuralActivity, dominantFreq }
+     mood     — { current, confidence }
+     eegBands — { alpha, beta, theta, delta, gamma }
+   ══════════════════════════════════════════════════════════════════ */
 export default function BrainViewer({ brain, mood, eegBands }) {
-  const [viewMode, setViewMode] = useState('AXIAL'); // default top view
+  const containerRef = useRef(null);
+  const appRef       = useRef(null);     // Spline Application instance
+  const brainObjRef  = useRef(null);     // Spline brain mesh (for auto-rotation)
+
+  // Rotation refs (mutable for RAF loop; React state for re-renders)
+  const rotRef       = useRef({ yaw: 0, pitch: 0 });
+  const dragOffRef   = useRef({ yaw: 0, pitch: 0 }); // drag offset (springs back to 0)
+  const dragRef      = useRef({ active: false, x: 0, y: 0 });
+  const rafRef       = useRef(null);
+  const frameRef     = useRef(0);
+
+  const [size,     setSize]     = useState({ w: 900, h: 600 });
+  const [rotation, setRotation] = useState({ yaw: 0, pitch: 0 });
+  const [loaded,   setLoaded]   = useState(false);
+  const [viewMode, setViewMode] = useState('AXIAL');
+
+  const moodKey    = mood?.current    || 'Neutral';
+  const moodColor  = MOOD_COLOR[moodKey]  || '#00f0ff';
+  const regionData = MOOD_REGION[moodKey] || MOOD_REGION.Neutral;
+  const confidence = mood?.confidence ?? 0;
+
+  /* ── Container size tracking ────────────────────────────────── */
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) =>
+      setSize({ w: e.contentRect.width, h: e.contentRect.height })
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* ── Pointer-capture orbit tracking ─────────────────────────────
+     Captures pointer events in the capture phase (before Spline
+     consumes them) to mirror drag as yaw / pitch deltas.
+     On release, the drag offset springs back to zero. ──────────── */
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const down = (e) => {
+      dragRef.current = { active: true, x: e.clientX, y: e.clientY };
+    };
+    const move = (e) => {
+      if (!dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.x;
+      const dy = e.clientY - dragRef.current.y;
+      dragRef.current.x = e.clientX;
+      dragRef.current.y = e.clientY;
+      dragOffRef.current.yaw  += dx * DRAG_SENSITIVITY;
+      dragOffRef.current.pitch = Math.max(-1.2, Math.min(1.2, dragOffRef.current.pitch + dy * DRAG_SENSITIVITY));
+    };
+    const up = () => { dragRef.current.active = false; };
+    el.addEventListener('pointerdown',   down, true);
+    el.addEventListener('pointermove',   move, true);
+    el.addEventListener('pointerup',     up,   true);
+    el.addEventListener('pointercancel', up,   true);
+    return () => {
+      el.removeEventListener('pointerdown',   down, true);
+      el.removeEventListener('pointermove',   move, true);
+      el.removeEventListener('pointerup',     up,   true);
+      el.removeEventListener('pointercancel', up,   true);
+    };
+  }, []);
+
+  /* ── Spline onLoad handler ──────────────────────────────────────
+     Receives the Application instance. Searches for the brain mesh
+     by common names; starts a combined auto-rotation + spring-back
+     animation loop. ────────────────────────────────────────────── */
+  const onSplineLoad = useCallback((splineApp) => {
+    setLoaded(true);
+    appRef.current = splineApp;
+
+    // Attempt to locate the brain mesh for programmatic rotation
+    let brainObj = null;
+    const names = ['brain', 'Brain', 'Mesh', 'mesh', 'Group', 'group', 'Object', 'Scene'];
+    for (const name of names) {
+      try {
+        const obj = splineApp.findObjectByName(name);
+        if (obj) { brainObj = obj; break; }
+      } catch { /* name not found — continue */ }
+    }
+    brainObjRef.current = brainObj;
+
+    // Main animation loop: auto-rotation + spring-back
+    const tick = () => {
+      // 1. Auto-rotation (continuous slow drift)
+      rotRef.current.yaw += ROTATION_SPEED;
+
+      // 2. Spring-back: lerp drag offset toward zero when not dragging
+      if (!dragRef.current.active) {
+        dragOffRef.current.yaw   *= (1 - SPRING_FACTOR);
+        dragOffRef.current.pitch *= (1 - SPRING_FACTOR);
+        // Snap to zero when close enough
+        if (Math.abs(dragOffRef.current.yaw) < 0.001) dragOffRef.current.yaw = 0;
+        if (Math.abs(dragOffRef.current.pitch) < 0.001) dragOffRef.current.pitch = 0;
+      }
+
+      // 3. Composite rotation = auto-drift + user drag offset
+      const compYaw   = rotRef.current.yaw + dragOffRef.current.yaw;
+      const compPitch = dragOffRef.current.pitch;
+
+      // 4. Rotate the Spline brain mesh if accessible
+      if (brainObjRef.current) {
+        try { brainObjRef.current.rotation.y = compYaw; }
+        catch { brainObjRef.current = null; }
+      }
+
+      // 5. Update React state at ~20 Hz for smooth but efficient re-renders
+      frameRef.current++;
+      if (frameRef.current % 3 === 0) {
+        setRotation({ yaw: compYaw, pitch: compPitch });
+      }
+
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  // Cleanup RAF
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+
+  /* ── Project active brain region to 2D screen coordinates ───── */
+  const hotspot = useMemo(
+    () => project(regionData.pt, rotation, size.w, size.h),
+    [regionData, rotation, size]
+  );
 
   return (
-    <div className="flex-1 relative min-w-0 border-x border-panel-border bg-[rgba(0,4,8,0.4)] overflow-hidden">
-      
-      {/* 3D Canvas rendering large centered brain */}
-      <div className="absolute inset-0 brain-canvas-wrap">
-        <Canvas
-          camera={{ position: [0, 4.8, 0.1], fov: 35 }}
-          gl={{ alpha: true, antialias: true }}
-          style={{ background: 'transparent' }}
-        >
-          <ambientLight intensity={0.6} />
-          
-          {/* Studio lighting for holographic material */}
-          <directionalLight position={[5, 5, 5]} intensity={1.5} color="#ddefe0" />
-          <directionalLight position={[-5, -5, -5]} intensity={0.5} color="#224488" />
-          <pointLight position={[0, -2, 5]} intensity={1.0} color="#00ffcc" />
+    <div ref={containerRef} className="flex-1 relative min-w-0 border-x border-panel-border overflow-hidden"
+      style={{ background: '#000408' }}>
 
-          {/* Render meshes */}
-          <BrainMesh mood={mood.current} eegBands={eegBands} viewMode={viewMode} />
-          <HoloEnvironment />
-          
-          {/* Smooth camera transitioning */}
-          <CameraHandler viewMode={viewMode} />
-        </Canvas>
+      {/* ── Dark futuristic grid background (prevents Spline from overriding) ── */}
+      <div className="absolute inset-0 pointer-events-none z-0"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),' +
+            'linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }} />
+
+      {/* ── Spline 3D brain canvas ──────────────────────────── */}
+      <Suspense fallback={
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 z-20">
+          <div className="w-10 h-10 border-2 border-cyan-glow border-t-transparent rounded-full animate-spin" />
+          <span className="font-mono text-[10px] tracking-[2px] text-[#3a6a7a] uppercase">
+            Loading Neural Model…
+          </span>
+        </div>
+      }>
+        <SplineLazy
+          scene={SPLINE_SCENE_URL}
+          onLoad={onSplineLoad}
+          style={{ width: '100%', height: '100%', position: 'absolute', inset: 0, zIndex: 1 }}
+        />
+      </Suspense>
+
+      {/* ── Radial vignette over Spline ────────────────────── */}
+      <div className="absolute inset-0 pointer-events-none z-[2]"
+        style={{ background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,2,5,0.80) 100%)' }} />
+
+      {/* ── HTML overlays (pointer-events-none so Spline stays interactive) ── */}
+      <div className="absolute inset-0 pointer-events-none select-none z-10">
+
+        {/* Top-center: scan sequence tag */}
+        <div className="absolute top-4 left-1/2 -translate-x-1/2">
+          <div className="glass-panel rounded-md px-4 py-1.5 border border-cyan-glow/20">
+            <span className="font-mono text-[10px] text-cyan-glow tracking-[2px] uppercase">
+              SCAN_SEQ: T2_{viewMode}_04
+            </span>
+          </div>
+        </div>
+
+        {/* Top-right: mood indicator pill */}
+        <div className="absolute top-4 right-5">
+          <div className="glass-panel rounded-full px-4 py-1.5 flex items-center gap-2 border"
+            style={{ borderColor: moodColor + '30' }}>
+            <span className="w-2 h-2 rounded-full animate-pulse"
+              style={{ background: moodColor, boxShadow: `0 0 10px ${moodColor}` }} />
+            <span className="font-mono text-[10px] font-bold tracking-[1.5px] uppercase"
+              style={{ color: moodColor }}>
+              {moodKey}
+            </span>
+            <span className="font-mono text-[9px] text-[#3a6a7a]">
+              {(confidence * 100).toFixed(0)}%
+            </span>
+          </div>
+        </div>
+
+        {/* Mood-reactive hotspot bubble (tracks rotation projection) */}
+        {hotspot.visible && moodKey !== 'Neutral' && (
+          <HotspotBubble hotspot={hotspot} region={regionData} moodColor={moodColor}
+            eegBands={eegBands} W={size.w} H={size.h} moodKey={moodKey} />
+        )}
+
+        {/* Neutral mode: minimal centered indicator */}
+        {moodKey === 'Neutral' && (
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-40
+                          transition-opacity duration-700">
+            <div className="glass-panel rounded-lg px-4 py-2 border border-cyan-glow/15 text-center">
+              <p className="font-mono text-[10px] text-cyan-glow tracking-[2px]">RESTING STATE</p>
+              <p className="font-mono text-[8px] text-[#3a6a7a] mt-0.5">No significant neural activation</p>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom-left: active region card */}
+        <div className="absolute bottom-16 left-4">
+          <div className="glass-panel rounded-lg px-3 py-2 border-l-2"
+            style={{ borderLeftColor: moodColor + '55' }}>
+            <p className="font-mono text-[9px] tracking-[1.5px] text-[#3a6a7a] uppercase mb-0.5">Active Region</p>
+            <p className="font-mono text-[12px] font-semibold text-cyan-glow">
+              {brain?.activeRegion ?? '--'}
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom-right: neural activity card */}
+        <div className="absolute bottom-16 right-4">
+          <div className="glass-panel rounded-lg px-3 py-2 border-r-2"
+            style={{ borderRightColor: moodColor + '55' }}>
+            <p className="font-mono text-[9px] tracking-[1.5px] text-[#3a6a7a] uppercase mb-0.5">Neural Activity</p>
+            <div className="flex items-baseline gap-2">
+              <span className="data-value text-[20px] font-bold" style={{ color: moodColor }}>
+                {(brain?.neuralActivity ?? 0).toFixed(2)}
+              </span>
+              <span className="font-mono text-[10px] text-[#3a6a7a]">
+                {brain?.dominantFreq ?? '--'}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 2D UI Overlays */}
-      <DataOverlay 
-        brain={brain} 
-        mood={mood} 
-        viewMode={viewMode} 
-        setViewMode={setViewMode} 
-      />
-      
-      {/* Background radial gradient to give space depth */}
-      <div className="absolute inset-0 pointer-events-none" style={{
-        background: 'radial-gradient(circle at center, transparent 30%, rgba(0,2,5,0.8) 100%)'
-      }} />
+      {/* ── View tabs: SAGITTAL | AXIAL | CORONAL ─────────────── */}
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20">
+        <div className="flex border border-panel-border rounded bg-[rgba(0,10,20,0.7)] backdrop-blur px-1 py-1 gap-1
+                        shadow-[0_0_20px_rgba(0,240,255,0.06)] pointer-events-auto">
+          {['SAGITTAL', 'AXIAL', 'CORONAL'].map((m) => (
+            <button key={m} onClick={() => setViewMode(m)}
+              className={clsx(
+                'font-mono text-[10px] font-bold tracking-[2px] px-5 py-1.5 rounded transition-all duration-300',
+                viewMode === m
+                  ? 'bg-cyan-glow text-black shadow-[0_0_10px_rgba(0,240,255,0.45)]'
+                  : 'text-[#4a8a9a] hover:text-cyan-glow hover:bg-[rgba(0,240,255,0.05)]'
+              )}
+            >{m}</button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
