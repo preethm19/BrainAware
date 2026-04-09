@@ -1,0 +1,39 @@
+                        👤 USER 
+                           │  ▲
+              (Types chat) │  │ (Reads Chatbot OP & Views BCI Dashboard)
+                           ▼  │
+╔════════════════════════════════════════════════════════════╗
+║                       run_app.py                           ║
+║             (Gradio Frontend / UI Orchestrator)            ║
+╚════════════════════════════════════════════════════════════╝
+       │                                              ▲
+       │ (Sends User Msg)                             │ (Sends Chat Reply)
+       ▼                                              │
+┌──────────────────────────┐                  ┌───────┴──────────────┐
+│ mental_health_agent.py   │                  │     🤖 CHATBOT       │
+│ (LangGraph Orchestrator) │─────────────────▶│   (Groq LLM Output)  │
+└──────────────────────────┘                  └──────────────────────┘
+       │                 ▲                              ▲
+       │ (Tool call:     │ (Returns smoothed            │
+       │ mood_analyzer)  │ mood & confidence)           │ (Updates 5-band 
+       ▼                 │                              │  EEG visualizer 
+┌──────────────────────────┐                            │  every 2 seconds)
+│ simulated_stream.py      │────────────────────────────┘
+│ (Continuous BCI Smoother)│
+└──────────────────────────┘
+       │                 ▲
+       │ (Fetches row)   │ (Returns raw neural net probabilities)
+       ▼                 │
+┌──────────────────────────┐
+│ eeg_classifier.py        │
+│ (PyTorch Inference / MLP)│
+└──────────────────────────┘
+       ▲                 
+       │ (Reads raw 50-dimensional brainwave vectors)
+       │                 
+ [ unified_eeg_features.npz ]
+ (The Data Source / Simulated BCI Hardware)
+
+
+
+
