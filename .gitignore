@@ -35,5 +35,7 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 
+raw_data/
+
 # ── NOTE: models/ is intentionally tracked (small .pth + .pkl files).
 # ── Do NOT add ignore rules for models/.

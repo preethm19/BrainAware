@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 /* ═══════════════════════════════════════════════════════════════
-   useLiveData — simulated live BCI telemetry
+   useLiveData — live BCI telemetry from the FastAPI backend
    ═══════════════════════════════════════════════════════════════
-   Returns an object with all dashboard sections.
-   Includes EEG band powers that lerp toward mood-specific targets.
+   Polls GET /api/mood every 2 s to get the real classifier output.
+   Falls back to local simulation if the backend is unreachable.
    Supports manual mode where sliders override band values.
 */
+
+const API_BASE = 'http://127.0.0.1:7860';
 
 function rand(min, max) {
   return min + Math.random() * (max - min);
@@ -78,6 +80,9 @@ export default function useLiveData() {
   const [manualMode, setManualMode] = useState(false);
   const [manualBands, setManualBands] = useState({ gamma: 0.30, beta: 0.45, alpha: 0.50, theta: 0.35, delta: 0.25 });
 
+  // Backend mood — fetched from /api/mood every 2 s
+  const backendMoodRef = useRef(null);
+
   const [data, setData] = useState(() => ({
     subject: {
       name: 'PATIENT, ALPHA',
@@ -136,8 +141,16 @@ export default function useLiveData() {
         }
         mood = deriveMoodFromBands(eegBands);
       } else {
-        // Auto mode: occasional transitions, bands lerp to targets
-        if (t % 8 === 0) {
+        // Use backend mood if available, otherwise keep previous
+        const bm = backendMoodRef.current;
+        if (bm) {
+          mood = {
+            current: bm.mood,
+            confidence: bm.confidence,
+            probabilities: bm.probabilities,
+          };
+        } else if (t % 8 === 0) {
+          // Fallback: local random transitions when backend is offline
           const newMood = pick(MOODS);
           const probs = {};
           let remaining = 1;
@@ -190,6 +203,26 @@ export default function useLiveData() {
       };
     });
   }, [manualMode, manualBands]);
+
+  // Poll backend for real mood data every 2 seconds
+  useEffect(() => {
+    let active = true;
+    async function pollMood() {
+      try {
+        const res = await fetch(`${API_BASE}/api/mood`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.mood && active) {
+          backendMoodRef.current = json;
+        }
+      } catch {
+        // Backend unreachable — fall back to local simulation
+      }
+    }
+    pollMood();
+    const id = setInterval(pollMood, 2000);
+    return () => { active = false; clearInterval(id); };
+  }, []);
 
   useEffect(() => {
     const id = setInterval(tick, 1000);
