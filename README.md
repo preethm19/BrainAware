@@ -1,7 +1,7 @@
 # 🧠 BrainAware — AI Mental Health Companion
 
 Real-time EEG mood monitoring paired with an empathetic AI chat companion.
-Built with **PyTorch**, **LangGraph**, **Groq**, and a **React + Three.js** dashboard.
+Built with **PyTorch**, **LangGraph**, **Groq**, **FastAPI**, and a **React + Three.js** dashboard.
 
 > **Disclaimer:** This project is for educational and research purposes only.
 > It is **not** a substitute for professional mental-health care.
@@ -14,8 +14,8 @@ Built with **PyTorch**, **LangGraph**, **Groq**, and a **React + Three.js** dash
 |-----------|-------|
 | EEG Classifier | 3-layer residual MLP (PyTorch) — 4-class mood detection |
 | Real-time Stream | Background-thread simulator with exponential smoothing |
-| Chat Agent | LangGraph + Groq (`llama-3.1-8b-instant`) with tool-calling |
-| Backend API | Gradio 6 — serves mood + chat over HTTP |
+| Chat Agent | LangGraph + Groq (`llama-4-scout-17b`) with tool-calling |
+| Backend API | FastAPI + Uvicorn — serves mood + chat over HTTP |
 | Frontend UI | React 18 + Three.js — 3D holographic brain, live EEG waveforms |
 
 **Agent tools:** `mood_analyzer` · `suggest_biofeedback` · `crisis_escalation`
@@ -49,7 +49,7 @@ pip install -r requirements.txt
 python scripts/run_app.py
 ```
 
-The Gradio API will start at **http://127.0.0.1:7860**.
+The FastAPI server will start at **http://127.0.0.1:7860**.
 
 ---
 
@@ -65,7 +65,7 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
-> The frontend connects to the Gradio backend for live mood and chat data.
+> The frontend connects to the FastAPI backend for live mood and chat data.
 > Make sure `python scripts/run_app.py` is running first.
 
 ---

@@ -3,8 +3,6 @@ import clsx from 'clsx';
 const TABS = [
   { key: 'MONITOR', shortcut: 'F1' },
   { key: 'HISTORY', shortcut: 'F2' },
-  { key: 'LABS', shortcut: 'F3' },
-  { key: 'PLAN', shortcut: 'F4' },
 ];
 
 export default function TopNav({ activeTab, onTabChange, latency, online, onChatToggle, chatOpen, onEegToggle, eegOpen }) {

@@ -55,53 +55,14 @@ export default function LeftSidebar({
   return (
     <aside className="w-[250px] shrink-0 border-r border-panel-border bg-[rgba(0,6,10,0.6)] overflow-y-auto flex flex-col gap-4 p-4">
 
-      {/* ── Subject Identity ───────────────────────────────── */}
-      <section>
-        <p className="section-label mb-2.5">Subject Identity</p>
-        <div className="glass-panel rounded-xl p-4 flex flex-col items-center gap-2">
-          <div className="w-14 h-14 rounded-full border border-[rgba(0,240,255,0.12)] bg-[rgba(0,240,255,0.03)] flex items-center justify-center">
-            <span className="font-mono text-[18px] font-bold text-[#3a7a8a]">
-              {subject.name.split(',').map((p) => p.trim()[0]).join('')}
-            </span>
-          </div>
-          <div className="text-center">
-            <p className="font-mono text-[13px] font-semibold text-[#c0dde8] tracking-wide">
-              {subject.name}
-            </p>
-            <p className="font-mono text-[10px] text-[#4a7a8a] tracking-wider mt-1">
-              {subject.id}
-            </p>
-            <p className="font-mono text-[10px] text-[#4a7a8a] mt-0.5">
-              {subject.age}y / {subject.sex}
-            </p>
-          </div>
-          <div className="flex gap-1.5 mt-1">
-            {subject.allergy && (
-              <span className="tag bg-[rgba(255,51,85,0.12)] text-[#ff3355] border border-[rgba(255,51,85,0.2)]">
-                Allergy
-              </span>
-            )}
-            {subject.fallRisk && (
-              <span className="tag bg-[rgba(255,170,0,0.12)] text-[#ffaa00] border border-[rgba(255,170,0,0.2)]">
-                Fall Risk
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* ── Hemodynamics ───────────────────────────────────── */}
       <section>
         <p className="section-label mb-2.5">
           Hemodynamics
           <span className="ml-1.5 text-[#00ff88]">(LIVE)</span>
         </p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <VitalCard label="HR" value={hemo.hr} unit="bpm" color="text-[#00ff88]" />
-          <VitalCard label="BP" value={`${hemo.bpSys}/${hemo.bpDia}`} unit="mmHg" color="text-[#64b5f6]" />
-          <div className="col-span-2">
-            <VitalCard label="SpO2" value={hemo.spo2} unit="%" color="text-cyan-glow" />
-          </div>
         </div>
       </section>
 
@@ -204,27 +165,6 @@ export default function LeftSidebar({
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* ── System Status ──────────────────────────────────── */}
-      <section>
-        <p className="section-label mb-2.5">System Status</p>
-        <div className="glass-panel rounded-xl p-3 flex flex-col gap-2">
-          {Object.values(systemStatus).map((sys) => (
-            <div key={sys.label} className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <StatusDot status={sys.status} />
-                <span className="font-mono text-[10px] text-[#6a8a9a] tracking-wide">{sys.label}</span>
-              </div>
-              <span className={clsx(
-                'data-value text-[11px] font-semibold',
-                sys.status === 'normal' ? 'text-[#00ff88]' : sys.status === 'warning' ? 'text-[#ffaa00]' : 'text-[#ff3355]',
-              )}>
-                {sys.value}%
-              </span>
-            </div>
-          ))}
         </div>
       </section>
     </aside>
