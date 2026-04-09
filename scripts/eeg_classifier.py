@@ -22,21 +22,14 @@ import torch.nn as nn
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class _EEGNet(nn.Module):
-    """3-block residual MLP for 4-class EEG mood classification."""
-
-    def __init__(self, n_features: int = 50, n_classes: int = 4, dropout: float = 0.3):
+    """3-block residual MLP for 3-class 1-channel EEG mood classification."""
+    def __init__(self, n_features: int = 14, n_classes: int = 3, dropout: float = 0.4):
         super().__init__()
-        self.input_proj = nn.Linear(n_features, 128)
-        self.block1 = nn.Sequential(
-            nn.Linear(128, 128), nn.BatchNorm1d(128), nn.ReLU(True), nn.Dropout(dropout),
-        )
-        self.block2 = nn.Sequential(
-            nn.Linear(128, 128), nn.BatchNorm1d(128), nn.ReLU(True), nn.Dropout(dropout),
-        )
-        self.block3 = nn.Sequential(
-            nn.Linear(128, 64), nn.BatchNorm1d(64), nn.ReLU(True), nn.Dropout(dropout),
-        )
-        self.head = nn.Linear(64, n_classes)
+        self.input_proj = nn.Linear(n_features, 64)
+        self.block1 = nn.Sequential(nn.Linear(64, 64), nn.BatchNorm1d(64), nn.ReLU(True), nn.Dropout(dropout))
+        self.block2 = nn.Sequential(nn.Linear(64, 64), nn.BatchNorm1d(64), nn.ReLU(True), nn.Dropout(dropout))
+        self.block3 = nn.Sequential(nn.Linear(64, 32), nn.BatchNorm1d(32), nn.ReLU(True), nn.Dropout(dropout))
+        self.head = nn.Linear(32, n_classes)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.input_proj(x)
