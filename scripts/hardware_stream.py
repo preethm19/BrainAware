@@ -5,6 +5,7 @@ from datetime import datetime
 import numpy as np
 from scripts.dsp_pipeline import SingleChannelDSP
 from scripts.eeg_classifier import EEGMoodClassifier
+from scripts.hr_detection import HeartRateExtractor
 
 class HardwareStream:
     _ALPHA = 0.15 # Smoothing factor to match simulator
@@ -22,6 +23,10 @@ class HardwareStream:
         # 3 Classes: Anxious, Neutral, Relaxed (Alphabetical order based on label encoder)
         self._smoothed_probs = np.array([0.33, 0.33, 0.34]) 
         self._current_mood = None
+        
+        # Heart Rate Extractor
+        self.hr_extractor = HeartRateExtractor(sample_rate=250)
+        self._current_hr = 72
         
         # Buffer for Streamlit Visualization (Holds last 500 raw samples)
         self.raw_buffer = [0] * 500 
@@ -64,11 +69,23 @@ class HardwareStream:
                     probs_dict = {c: float(p) for c, p in zip(self.classifier.class_names, self._smoothed_probs)}
                     mood = max(probs_dict, key=probs_dict.get)
                     
+                    # Get the raw band powers from the features array (first 5 indices)
+                    wave_data = {
+                        "Delta": float(features[0]), "Theta": float(features[1]),
+                        "Alpha": float(features[2]), "Beta": float(features[3]),
+                        "Gamma": float(features[4])
+                    }
+                    
+                    # Heart Rate from raw EEG window
+                    self._current_hr = self.hr_extractor.get_bpm(raw_window)
+                    
                     with self._lock:
                         self._current_mood = {
                             "mood": mood,
                             "confidence": probs_dict[mood],
                             "probabilities": probs_dict,
+                            "waves": wave_data,
+                            "heart_rate": self._current_hr,
                             "timestamp": datetime.now().isoformat(timespec="seconds"),
                             "is_live": True
                         }
