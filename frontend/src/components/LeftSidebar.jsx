@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import clsx from 'clsx';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -48,12 +48,26 @@ export default function LeftSidebar({
 }) {
   const moodColor = MOOD_COLOR[mood?.current] || '#00f0ff';
 
+  const [brainState, setBrainState] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch('http://127.0.0.1:7860/api/mood');
+        const data = await res.json();
+        setBrainState(data);
+      } catch (err) { console.error('API offline'); }
+    };
+    const interval = setInterval(fetchData, 500);
+    return () => clearInterval(interval);
+  }, []);
+
   const handleSlider = useCallback((key, value) => {
     setManualBands((prev) => ({ ...prev, [key]: value }));
   }, [setManualBands]);
 
   return (
-    <aside className="w-[250px] shrink-0 border-r border-panel-border bg-[rgba(0,6,10,0.6)] overflow-y-auto flex flex-col gap-4 p-4">
+    <aside className="w-[35%] shrink-0 border-r border-panel-border bg-[rgba(0,6,10,0.6)] overflow-y-auto flex flex-col gap-4 p-4">
 
       {/* ── Hemodynamics ───────────────────────────────────── */}
       <section>
@@ -63,6 +77,9 @@ export default function LeftSidebar({
         </p>
         <div className="grid grid-cols-1 gap-2">
           <VitalCard label="HR" value={hemo.hr} unit="bpm" color="text-[#00ff88]" />
+        </div>
+        <div className="hr-monitor">
+          <h2>❤️ {brainState?.heart_rate || 72} BPM</h2>
         </div>
       </section>
 
