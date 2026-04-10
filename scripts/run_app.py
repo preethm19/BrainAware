@@ -53,8 +53,8 @@ print("  BrainAware — AI Mental Health Companion")
 print("=" * 60)
 
 print("\n[1/4] Loading EEG classifier ...")
+print("=" * 60)
 clf = EEGMoodClassifier().load(MODEL_DIR)
-
 print("[2/4] Initialising EEG Stream ...")
 try:
     from scripts.hardware_stream import HardwareStream
@@ -65,11 +65,12 @@ except Exception as e:
     print(f"      [-] Hardware not found ({e}).")
     print("      [+] Falling back to Simulated .npz Data.")
     stream = SimulatedEEGStream(clf, data_path=DATA_PATH, interval=2.0, shuffle=True)
-
+print("=" * 60)
 print("[3/4] Building LangGraph agent (Groq) ...")
 build_agent(stream)
 # -----------------------------
 print("       Agent ready")
+print("=" * 60)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  FastAPI app
