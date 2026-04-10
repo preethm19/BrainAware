@@ -46,6 +46,7 @@ DATA_PATH = _PROJECT_ROOT / "data" / "processed" / "unified_eeg_features.npz"
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Bootstrap: load classifier, create stream, build agent
 # ═══════════════════════════════════════════════════════════════════════════════
+# --- INITIALIZATION BLOCK ---
 
 print("=" * 60)
 print("  BrainAware — AI Mental Health Companion")
@@ -53,14 +54,21 @@ print("=" * 60)
 
 print("\n[1/4] Loading EEG classifier ...")
 clf = EEGMoodClassifier().load(MODEL_DIR)
-print(f"       Classes : {clf.class_names}")
 
-print("[2/4] Initialising EEG simulator ...")
-stream = SimulatedEEGStream(clf, data_path=DATA_PATH, interval=2.0, shuffle=True)
-print(f"       Samples : {len(stream._X):,}")
+print("[2/4] Initialising EEG Stream ...")
+try:
+    from scripts.hardware_stream import HardwareStream
+    # Attempt to connect to Arduino
+    stream = HardwareStream(clf, com_port='COM18', baud_rate=115200)
+    print("      [+] SUCCESS: Arduino Live Hardware detected on COM18.")
+except Exception as e:
+    print(f"      [-] Hardware not found ({e}).")
+    print("      [+] Falling back to Simulated .npz Data.")
+    stream = SimulatedEEGStream(clf, data_path=DATA_PATH, interval=2.0, shuffle=True)
 
 print("[3/4] Building LangGraph agent (Groq) ...")
 build_agent(stream)
+# -----------------------------
 print("       Agent ready")
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -71,11 +79,18 @@ app = FastAPI(title="BrainAware API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+@app.get("/api/raw_eeg")
+def api_raw_eeg():
+    """Endpoint for Streamlit to fetch live raw brainwaves without blocking the COM port."""
+    if hasattr(stream, 'raw_buffer'):
+        with stream._lock:
+            return {"data": list(stream.raw_buffer)}
+    return {"data": []} # Returns empty if using simulator
 
 # ── Request / response models ────────────────────────────────────────────────
 
