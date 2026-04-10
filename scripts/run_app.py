@@ -41,7 +41,7 @@ from scripts.mental_health_agent import build_agent, chat, reset_chat
 # ═══════════════════════════════════════════════════════════════════════════════
 
 MODEL_DIR = _PROJECT_ROOT / "models"
-DATA_PATH = _PROJECT_ROOT / "data" / "processed" / "unified_eeg_features.npz"
+DATA_PATH = _PROJECT_ROOT / "processed_data" / "pro_unified_features.npz"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Bootstrap: load classifier, create stream, build agent

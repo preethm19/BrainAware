@@ -45,7 +45,7 @@ class SimulatedEEGStream:
         self._interval = interval
 
         npz = np.load(Path(data_path), allow_pickle=True)
-        self._X: np.ndarray = npz["X"]
+        self._X: np.ndarray = npz["features"]
         self._order = np.arange(len(self._X))
         if shuffle:
             np.random.RandomState(0).shuffle(self._order)
