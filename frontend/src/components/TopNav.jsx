@@ -3,9 +3,10 @@ import clsx from 'clsx';
 const TABS = [
   { key: 'MONITOR', shortcut: 'F1' },
   { key: 'HISTORY', shortcut: 'F2' },
+  { key: 'AI CHAT', shortcut: 'F3' },
 ];
 
-export default function TopNav({ activeTab, onTabChange, latency, online, onChatToggle, chatOpen, onEegToggle, eegOpen }) {
+export default function TopNav({ activeTab, onTabChange, latency, online }) {
   return (
     <header className="h-11 flex items-center justify-between px-4 border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 shrink-0 select-none">
       {/* Logo */}
@@ -50,31 +51,6 @@ export default function TopNav({ activeTab, onTabChange, latency, online, onChat
           </span>
         </div>
 
-        {/* EEG toggle */}
-        <button
-          onClick={onEegToggle}
-          className={clsx(
-            'font-mono text-[9px] font-bold tracking-[1.5px] px-3 py-1 rounded border transition-all duration-300',
-            eegOpen
-              ? 'text-[#000] bg-[#E040FB] border-[#E040FB] shadow-[0_0_12px_rgba(224,64,251,0.3)]'
-              : 'text-[#E040FB] border-[rgba(224,64,251,0.25)] hover:bg-[rgba(224,64,251,0.08)] hover:shadow-[0_0_8px_rgba(224,64,251,0.1)]',
-          )}
-        >
-          {eegOpen ? 'CLOSE EEG' : 'EEG BANDS'}
-        </button>
-
-        {/* Chat toggle */}
-        <button
-          onClick={onChatToggle}
-          className={clsx(
-            'font-mono text-[9px] font-bold tracking-[1.5px] px-3 py-1 rounded border transition-all duration-300',
-            chatOpen
-              ? 'text-[#000] bg-cyan-glow border-cyan-glow shadow-[0_0_12px_rgba(0,240,255,0.3)]'
-              : 'text-cyan-glow border-[rgba(0,240,255,0.2)] hover:bg-[rgba(0,240,255,0.06)] hover:shadow-[0_0_8px_rgba(0,240,255,0.1)]',
-          )}
-        >
-          {chatOpen ? 'CLOSE CHAT' : 'AI CHAT'}
-        </button>
       </div>
     </header>
   );

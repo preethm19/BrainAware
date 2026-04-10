@@ -1,5 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import clsx from 'clsx';
+import NeuroSignalPanel from './NeuroSignalPanel';
 
 /* ═══════════════════════════════════════════════════════════════
    LeftSidebar — Subject identity, hemodynamics, detected state
@@ -79,7 +80,7 @@ export default function LeftSidebar({
           <VitalCard label="HR" value={hemo.hr} unit="bpm" color="text-[#00ff88]" />
         </div>
         <div className="hr-monitor">
-          <h2>❤️ {brainState?.heart_rate || 72} BPM</h2>
+          <h2> {brainState?.heart_rate || 72} BPM</h2>
         </div>
       </section>
 
@@ -184,6 +185,9 @@ export default function LeftSidebar({
           )}
         </div>
       </section>
+
+      {/* ── Neuro-Signal Decomposition ──────────────────────── */}
+      <NeuroSignalPanel eegBands={eegBands} />
     </aside>
   );
 }

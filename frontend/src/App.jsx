@@ -3,15 +3,14 @@ import useLiveData from './hooks/useLiveData';
 import TopNav from './components/TopNav';
 import LeftSidebar from './components/LeftSidebar';
 import BrainViewer from './components/BrainViewer';
-import EEGWaveforms from './components/EEGWaveforms';
-import ChatPanel from './components/ChatPanel';
+import ChatWindow from './components/ChatWindow';
 import ScanLines from './components/ScanLines';
 
 export default function App() {
   const data = useLiveData();
-  const [chatOpen, setChatOpen] = useState(false);
-  const [eegOpen, setEegOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('MONITOR');
+
+  const chatOpen = activeTab === 'AI CHAT';
 
   return (
     <div className="h-screen flex flex-col overflow-hidden relative">
@@ -21,10 +20,6 @@ export default function App() {
         onTabChange={setActiveTab}
         latency={data.latency}
         online={data.online}
-        onChatToggle={() => setChatOpen((o) => !o)}
-        chatOpen={chatOpen}
-        onEegToggle={() => setEegOpen((o) => !o)}
-        eegOpen={eegOpen}
       />
 
       {/* ── Main content ────────────────────────────────────── */}
@@ -46,11 +41,8 @@ export default function App() {
         <BrainViewer brain={data.brain} mood={data.mood} eegBands={data.eegBands} />
       </div>
 
-      {/* ── EEG overlay ─────────────────────────────────────── */}
-      <EEGWaveforms open={eegOpen} onClose={() => setEegOpen(false)} eegBands={data.eegBands} />
-
-      {/* ── Chat overlay ────────────────────────────────────── */}
-      <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} mood={data.mood} />
+      {/* ── Chat window (full-screen with robot companion) ─── */}
+      <ChatWindow open={chatOpen} onClose={() => setActiveTab('MONITOR')} mood={data.mood} />
 
       {/* ── Scan-line overlay ───────────────────────────────── */}
       <ScanLines />
