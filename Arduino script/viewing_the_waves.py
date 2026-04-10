@@ -25,3 +25,12 @@ while True:
         plt.plot(ch2, label='CH2')
         plt.legend()
         plt.pause(0.01)
+
+
+
+
+"""
+👉 Run this inside VS Code
+👉 A live graph window opens
+
+"""
