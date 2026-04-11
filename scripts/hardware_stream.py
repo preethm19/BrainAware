@@ -28,7 +28,8 @@ class HardwareStream:
         self._current_hr = 72 # Baseline HR
         
         # Buffer for Streamlit / Raw API (Holds last 500 raw samples)
-        self.raw_buffer = [0] * 500 
+        self.raw_buffer = [0] * 500
+        self._sample_counter = 0  # monotonic counter for WebSocket sync
 
         # Immediate hardware test. Will throw exception if Arduino isn't plugged in.
         print(f"[*] Attempting to bind to {self.com_port}...")
@@ -48,6 +49,7 @@ class HardwareStream:
                         self.raw_buffer.append(val)
                         if len(self.raw_buffer) > 500:
                             self.raw_buffer.pop(0) # Keep buffer exactly at 500 items
+                        self._sample_counter += 1
 
                 # Process every 2 seconds (500 samples @ 250Hz)
                 if len(local_buffer) >= 500:

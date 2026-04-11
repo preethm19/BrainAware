@@ -22,8 +22,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import asyncio
+import numpy as np
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -35,6 +37,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 from scripts.eeg_classifier import EEGMoodClassifier
 from scripts.simulated_stream import SimulatedEEGStream
 from scripts.mental_health_agent import build_agent, chat, reset_chat
+from scripts.dsp_pipeline import SingleChannelDSP
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Constants
@@ -92,6 +95,50 @@ def api_raw_eeg():
         with stream._lock:
             return {"data": list(stream.raw_buffer)}
     return {"data": []} # Returns empty if using simulator
+
+
+@app.websocket("/ws/eeg")
+async def ws_eeg(websocket: WebSocket):
+    """Stream band-filtered EEG waveforms at ~250 Hz via WebSocket.
+
+    Only active when hardware is connected (HardwareStream has raw_buffer).
+    Frontend falls back to synthetic Math.sin() animation otherwise.
+    """
+    await websocket.accept()
+    dsp = SingleChannelDSP(sample_rate=250)
+    sent_counter = 0
+
+    try:
+        while True:
+            if hasattr(stream, 'raw_buffer') and hasattr(stream, '_sample_counter'):
+                with stream._lock:
+                    buf = list(stream.raw_buffer)
+                    total = stream._sample_counter
+
+                new_count = total - sent_counter
+                if new_count > 0 and len(buf) >= 64:
+                    new_count = min(new_count, len(buf))
+                    raw_array = np.array(buf, dtype=np.float64)
+                    try:
+                        bands = dsp.filter_bands(raw_array)
+                        chunk = {
+                            "type": "eeg_chunk",
+                            "is_live": True,
+                            "raw": bands['raw'][-new_count:].tolist(),
+                            "delta": bands['delta'][-new_count:].tolist(),
+                            "theta": bands['theta'][-new_count:].tolist(),
+                            "alpha": bands['alpha'][-new_count:].tolist(),
+                            "beta": bands['beta'][-new_count:].tolist(),
+                            "gamma": bands['gamma'][-new_count:].tolist(),
+                        }
+                        await websocket.send_json(chunk)
+                    except Exception:
+                        pass  # filter may fail with insufficient samples
+                    sent_counter = total
+
+            await asyncio.sleep(0.064)  # ~15.6 updates/sec → ~16 samples per chunk
+    except (WebSocketDisconnect, Exception):
+        pass
 
 # ── Request / response models ────────────────────────────────────────────────
 

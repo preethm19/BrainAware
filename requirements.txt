@@ -12,3 +12,4 @@ scikit-learn==1.8.0
 scipy==1.17.1
 torch==2.11.0
 uvicorn==0.42.0
+websockets>=11.0

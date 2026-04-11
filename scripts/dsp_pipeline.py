@@ -69,3 +69,18 @@ class SingleChannelDSP:
         features.extend([np.log10(act + 1e-9), mob, comp])
 
         return np.array(features)
+
+    def filter_bands(self, raw_data):
+        """Return the cleaned signal and per-band filtered waveforms as numpy arrays.
+
+        Returns
+        -------
+        dict : {'raw': ndarray, 'delta': ndarray, 'theta': ndarray,
+                'alpha': ndarray, 'beta': ndarray, 'gamma': ndarray}
+        """
+        clean = self.filter_noise(raw_data)
+        result = {'raw': clean}
+        for band_name, (low, high) in self.bands.items():
+            b, a = signal.butter(4, [low, high], btype='bandpass', fs=self.fs)
+            result[band_name.lower()] = signal.filtfilt(b, a, clean)
+        return result
