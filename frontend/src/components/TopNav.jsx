@@ -1,16 +1,31 @@
 import clsx from 'clsx';
 
 const TABS = [
-  { key: 'MONITOR', shortcut: 'F1' },
-  { key: 'HISTORY', shortcut: 'F2' },
-  { key: 'AI CHAT', shortcut: 'F3' },
+  { key: 'MONITOR', shortcut: ''},
+ // { key: 'HISTORY', shortcut: 'F2' },
+  { key: 'AI CHAT', shortcut: ''},
 ];
 
-export default function TopNav({ activeTab, onTabChange, latency, online }) {
+export default function TopNav({ activeTab, onTabChange, latency, online, userName, onGoHome }) {
   return (
     <header className="h-11 flex items-center justify-between px-4 border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 shrink-0 select-none">
-      {/* Logo */}
-      <div className="flex items-center gap-2">
+      {/* Left — HOME button + Logo */}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onGoHome}
+          className="font-mono text-[15px] font-bold tracking-[1.5px] text-[#5a8a9a]
+                     border border-[rgba(0,240,255,0.12)] rounded px-2.5 py-1
+                     hover:text-cyan-glow hover:border-[rgba(0,240,255,0.3)]
+                     hover:bg-[rgba(0,240,255,0.06)] transition-all duration-200
+                     flex items-center gap-1.5"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          HOME
+        </button>
         <span className="font-mono text-[15px] font-bold tracking-[3px] text-cyan-glow glow-text">
           BRAIN<span className="text-[rgba(0,240,255,0.4)]">//</span>AWARE
         </span>
@@ -38,7 +53,7 @@ export default function TopNav({ activeTab, onTabChange, latency, online }) {
         ))}
       </nav>
 
-      {/* Right — status + toggle buttons */}
+      {/* Right — status + user name */}
       <div className="flex items-center gap-3">
         {/* Connection status */}
         <div className="flex items-center gap-2 font-mono text-[10px] tracking-wider">
@@ -51,6 +66,12 @@ export default function TopNav({ activeTab, onTabChange, latency, online }) {
           </span>
         </div>
 
+        {/* User name (no logout — it's on the Home page now) */}
+        {userName && (
+          <span className="font-mono text-[10px] tracking-[1px] text-[#5a8a9a] uppercase ml-2">
+            {userName}
+          </span>
+        )}
       </div>
     </header>
   );

@@ -4,14 +4,24 @@ import NeuroSignalPanel from './NeuroSignalPanel';
 
 /* ═══════════════════════════════════════════════════════════════
    LeftSidebar — Subject identity, hemodynamics, detected state
-   with Auto/Manual mode toggle + band sliders, system status
+   with Auto/Manual mode toggle + band sliders, system status,
+   past sessions panel
    ═══════════════════════════════════════════════════════════════ */
+
+const API_BASE = 'http://127.0.0.1:7860';
 
 const MOOD_COLOR = {
   Relaxed: '#00ff88',
   Neutral: '#00f0ff',
-  // Stressed: '#ffaa00',
   Anxious: '#ff3355',
+};
+
+const MOOD_EMOJI = {
+  Relaxed: '🟢',
+  Neutral: '🔵',
+  Anxious: '🔴',
+  Stressed: '🟠',
+  Unknown: '⚪',
 };
 
 const BAND_META = [
@@ -46,10 +56,13 @@ function VitalCard({ label, value, unit, color = 'text-cyan-glow' }) {
 export default function LeftSidebar({
   subject, hemo, systemStatus, mood,
   manualMode, setManualMode, manualBands, setManualBands, eegBands,
+  userId, onNewSession, sessionId, setSessionId, onOpenChat,
 }) {
   const moodColor = MOOD_COLOR[mood?.current] || '#00f0ff';
 
   const [brainState, setBrainState] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -66,6 +79,15 @@ export default function LeftSidebar({
   const handleSlider = useCallback((key, value) => {
     setManualBands((prev) => ({ ...prev, [key]: value }));
   }, [setManualBands]);
+
+  // Fetch past sessions when history is toggled open
+  useEffect(() => {
+    if (!showHistory || !userId) return;
+    fetch(`${API_BASE}/api/sessions/${userId}`)
+      .then((r) => r.json())
+      .then((d) => { if (d.status === 'ok') setSessions(d.sessions); })
+      .catch(() => {});
+  }, [showHistory, userId]);
 
   return (
     <aside className="w-[35%] shrink-0 border-r border-panel-border bg-[rgba(0,6,10,0.6)] overflow-y-auto flex flex-col gap-4 p-4">

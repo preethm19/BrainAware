@@ -142,10 +142,11 @@ function FloatingRobot({ parentRef }) {
    ChatWindow — Main exported component
    ══════════════════════════════════════════════════════════════ */
 
-export default function ChatWindow({ open, onClose, mood }) {
+export default function ChatWindow({ open, onClose, mood, userId, sessionId, onNewSession }) {
   const [messages, setMessages] = useState([WELCOME]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const bodyRef = useRef(null);  // ref for the chat body area (robot positioning)
@@ -178,18 +179,24 @@ export default function ChatWindow({ open, onClose, mood }) {
   }, [open]);
 
   /* ── Send message to backend ─────────────────────────────── */
-  async function handleSend() {
-    const text = input.trim();
-    if (!text || typing) return;
+  async function sendMessage(text) {
+    if (!text.trim() || typing) return;
+    const msg = text.trim();
     setInput('');
-    setMessages((prev) => [...prev, { role: 'user', content: text }]);
+    setHasInteracted(true);
+    setMessages((prev) => [...prev, { role: 'user', content: msg }]);
     setTyping(true);
+
+    // Auto-create session if needed
+    if (userId && !sessionId) {
+      await onNewSession();
+    }
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: msg, user_id: userId || '', session_id: sessionId || '' }),
       });
       if (!res.ok) throw new Error(`Server error: ${res.status}`);
       const data = await res.json();
@@ -206,6 +213,10 @@ export default function ChatWindow({ open, onClose, mood }) {
     } finally {
       setTyping(false);
     }
+  }
+
+  async function handleSend() {
+    await sendMessage(input);
   }
 
   function handleKeyDown(e) {
@@ -295,6 +306,32 @@ export default function ChatWindow({ open, onClose, mood }) {
 
           {/* ── Chat messages (full width) ──────────────────── */}
           <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-5 scroll-smooth">
+
+              {/* ── Quick Actions (shown before first interaction) ── */}
+              {!hasInteracted && messages.length <= 1 && (
+                <div className="flex flex-wrap gap-3 justify-center my-4">
+                  {[
+                    { label: '😰 I feel overwhelmed', prompt: 'I feel overwhelmed right now. Can you help me?' },
+                    { label: '🫁 Guide a breathing exercise', prompt: 'Can you guide me through a calming breathing exercise?' },
+                    { label: '🧠 Read my brain state', prompt: 'What does my current brain state look like? How am I doing?' },
+                  ].map((action) => (
+                    <button
+                      key={action.label}
+                      onClick={() => sendMessage(action.prompt)}
+                      disabled={typing}
+                      className="glass-panel glow-border-hover rounded-xl px-5 py-3.5
+                                 font-mono text-[11px] tracking-[0.5px] text-[#a0d4e4]
+                                 border border-[rgba(0,240,255,0.12)]
+                                 hover:bg-[rgba(0,240,255,0.08)] hover:text-cyan-glow
+                                 hover:shadow-[0_0_20px_rgba(0,240,255,0.06)]
+                                 disabled:opacity-40 transition-all duration-200 cursor-pointer"
+                    >
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {messages.map((msg, i) => (
                 <div
                   key={i}
