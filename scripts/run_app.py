@@ -36,8 +36,9 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from scripts.eeg_classifier import EEGMoodClassifier
 from scripts.simulated_stream import SimulatedEEGStream
-from scripts.mental_health_agent import build_agent, chat, reset_chat
+from scripts.mental_health_agent import build_agent, chat, reset_chat, set_user_context
 from scripts.dsp_pipeline import SingleChannelDSP
+from scripts import db_manager
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Constants
@@ -144,6 +145,8 @@ async def ws_eeg(websocket: WebSocket):
 
 class ChatRequest(BaseModel):
     message: str
+    user_id: str = ""
+    session_id: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -155,7 +158,92 @@ class StatusResponse(BaseModel):
     status: str
 
 
+class SignupRequest(BaseModel):
+    username: str
+    password: str
+    name: str
+    age: int
+    gender: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class NewSessionRequest(BaseModel):
+    user_id: str
+
+
+class EndSessionRequest(BaseModel):
+    user_id: str
+    session_id: str
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────────────
+
+# ── Auth routes ───────────────────────────────────────────────────────────────
+
+@app.post("/api/signup")
+def api_signup(req: SignupRequest):
+    try:
+        result = db_manager.signup(req.username, req.password, req.name, req.age, req.gender)
+        return {"status": "ok", **result}
+    except ValueError as e:
+        return {"status": "error", "detail": str(e)}
+
+
+@app.post("/api/login")
+def api_login(req: LoginRequest):
+    try:
+        result = db_manager.login(req.username, req.password)
+        return {"status": "ok", **result}
+    except ValueError as e:
+        return {"status": "error", "detail": str(e)}
+
+
+@app.get("/api/profile/{user_id}")
+def api_profile(user_id: str):
+    profile = db_manager.get_profile(user_id)
+    if not profile:
+        return {"status": "error", "detail": "User not found"}
+    return {"status": "ok", **profile}
+
+
+# ── Session management routes ─────────────────────────────────────────────────
+
+@app.post("/api/sessions/new")
+def api_new_session(req: NewSessionRequest):
+    session_id = db_manager.create_session(req.user_id)
+    # Load user context into the agent
+    profile = db_manager.get_profile(req.user_id)
+    set_user_context(profile)
+    reset_chat()
+    return {"status": "ok", "session_id": session_id}
+
+
+@app.post("/api/sessions/end")
+def api_end_session(req: EndSessionRequest):
+    """Finalize a session: generate summary, update rolling summary."""
+    summary = db_manager.generate_session_summary(req.user_id, req.session_id)
+    if summary:
+        db_manager.append_to_rolling_summary(req.user_id, summary)
+    return {"status": "ok"}
+
+
+@app.get("/api/sessions/{user_id}")
+def api_list_sessions(user_id: str):
+    sessions = db_manager.list_sessions(user_id)
+    return {"status": "ok", "sessions": sessions}
+
+
+@app.get("/api/sessions/{user_id}/{session_id}")
+def api_get_session(user_id: str, session_id: str):
+    data = db_manager.get_session(user_id, session_id)
+    return {"status": "ok", **data}
+
+
+# ── Chat routes ───────────────────────────────────────────────────────────────
 
 @app.post("/api/chat", response_model=ChatResponse)
 def api_chat(req: ChatRequest):
@@ -164,8 +252,19 @@ def api_chat(req: ChatRequest):
     if not text:
         return ChatResponse(reply="Please type a message.", mood=None)
 
-    reply = chat(text)
     mood_data = stream.get_current_mood()
+    brain_state = mood_data["mood"] if mood_data else "Unknown"
+
+    # Log user message
+    if req.user_id and req.session_id:
+        db_manager.append_message(req.user_id, req.session_id, "user", text, brain_state)
+
+    reply = chat(text)
+
+    # Log assistant reply
+    if req.user_id and req.session_id:
+        db_manager.append_message(req.user_id, req.session_id, "assistant", reply, brain_state)
+
     return ChatResponse(reply=reply, mood=mood_data)
 
 
@@ -185,6 +284,17 @@ def api_mood():
     if mood_data is None:
         return {"status": "waiting"}
     return mood_data
+
+
+@app.get("/api/status")
+def api_status():
+    """Return system status including hardware detection."""
+    is_hardware = hasattr(stream, 'raw_buffer')
+    return {
+        "status": "ok",
+        "is_live": is_hardware,
+        "is_running": stream.is_running,
+    }
 
 
 @app.post("/api/session/start", response_model=StatusResponse)

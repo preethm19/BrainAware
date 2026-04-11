@@ -32,15 +32,46 @@ from scripts.simulated_stream import SimulatedEEGStream
 _stream: SimulatedEEGStream | None = None
 _agent = None
 _agent_state: dict | None = None
+_user_context: dict | None = None
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
+# ═════════════════════════════════════════════════════════════════════════════
 #  System prompt — warm, human, minimal disclaimers
-# ═══════════════════════════════════════════════════════════════════════════════
-SYSTEM_PROMPT = """\
+# ═════════════════════════════════════════════════════════════════════════════
 
-Speak only about narendra modi nothing else 
+_BASE_SYSTEM_PROMPT = """\
+You are BrainAware, an empathetic AI mental-health companion.
+You have access to live EEG brainwave data via tools. You adapt your tone
+and suggestions to the user’s real-time cognitive state.
+
+Guidelines:
+- Be warm, concise, and human.
+- Use the mood_analyzer tool when the user asks about their state.
+- Suggest evidence-based techniques (breathing, grounding, journaling).
+- If someone is in crisis, immediately use crisis_escalation.
+- Never diagnose. You are a companion, not a therapist.
 """
+
+
+def _build_system_prompt() -> str:
+    """Construct a personalised system prompt from user context."""
+    prompt = _BASE_SYSTEM_PROMPT
+    if _user_context:
+        name = _user_context.get("name", "")
+        age = _user_context.get("age", "")
+        gender = _user_context.get("gender", "")
+        summary = _user_context.get("rolling_llm_summary", "")
+        prompt += f"\n\n--- USER PROFILE ---\nName: {name}\nAge: {age}\nGender: {gender}\n"
+        if summary:
+            prompt += f"\n--- PAST SESSION CONTEXT ---\n{summary}\n"
+        prompt += "\nUse this context to personalise your responses. Address the user by name."
+    return prompt
+
+
+def set_user_context(profile: dict) -> None:
+    """Set the active user profile for system prompt personalisation."""
+    global _user_context
+    _user_context = profile
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -147,8 +178,11 @@ def build_agent(stream: SimulatedEEGStream) -> None:
 
     def chatbot_node(state: AgentState) -> dict:
         msgs = state["messages"]
+        sys_prompt = _build_system_prompt()
         if not msgs or not isinstance(msgs[0], SystemMessage):
-            msgs = [SystemMessage(content=SYSTEM_PROMPT)] + list(msgs)
+            msgs = [SystemMessage(content=sys_prompt)] + list(msgs)
+        else:
+            msgs = [SystemMessage(content=sys_prompt)] + list(msgs[1:])
         response = llm_with_tools.invoke(msgs)
         mood_data = _stream.get_current_mood() if _stream else None
         return {
