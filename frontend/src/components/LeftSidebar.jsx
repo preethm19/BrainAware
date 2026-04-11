@@ -10,7 +10,7 @@ import NeuroSignalPanel from './NeuroSignalPanel';
 const MOOD_COLOR = {
   Relaxed: '#00ff88',
   Neutral: '#00f0ff',
-  Stressed: '#ffaa00',
+  // Stressed: '#ffaa00',
   Anxious: '#ff3355',
 };
 
@@ -130,7 +130,7 @@ export default function LeftSidebar({
           {/* Probability breakdown */}
           {mood?.probabilities && (
             <div className="flex flex-col gap-2 mb-3">
-              {['Relaxed', 'Neutral', 'Stressed', 'Anxious'].map((cls) => {
+              {['Relaxed', 'Neutral', /*'Stressed',*/ 'Anxious'].map((cls) => {
                 const p = mood.probabilities[cls] || 0;
                 const c = MOOD_COLOR[cls];
                 return (

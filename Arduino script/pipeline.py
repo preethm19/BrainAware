@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import butter, lfilter, iirnotch
 
 # ---------------- SERIAL ----------------
-ser = serial.Serial('COM3', 115200)
+ser = serial.Serial('COM6', 115200)
 
 # ---------------- FILTERS ----------------
 def bandpass(data, lowcut=1, highcut=40, fs=250):

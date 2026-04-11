@@ -17,13 +17,14 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^3.8.1",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "three-gltf-exporter": "^0.0.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.0.1",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "vite": "^8.0.5"
+    "vite": "^8.0.8"
   }
 }

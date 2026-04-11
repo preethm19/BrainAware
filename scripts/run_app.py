@@ -59,7 +59,7 @@ print("[2/4] Initialising EEG Stream ...")
 try:
     from scripts.hardware_stream import HardwareStream
     # Attempt to connect to Arduino
-    stream = HardwareStream(clf, com_port='COM18', baud_rate=115200)
+    stream = HardwareStream(clf, com_port='COM6', baud_rate=115200)
     print("      [+] SUCCESS: Arduino Live Hardware detected on COM18.")
 except Exception as e:
     print(f"      [-] Hardware not found ({e}).")

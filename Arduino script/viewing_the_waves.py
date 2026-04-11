@@ -1,7 +1,7 @@
 import serial
 import matplotlib.pyplot as plt
 
-ser = serial.Serial('COM3', 115200)
+ser = serial.Serial('COM6', 115200)
 
 ch1 = []
 ch2 = []
