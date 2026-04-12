@@ -8,7 +8,7 @@ const TABS = [
 
 export default function TopNav({ activeTab, onTabChange, latency, online, userName, onGoHome }) {
   return (
-    <header className="h-11 flex items-center justify-between px-4 border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 shrink-0 select-none">
+    <header className="h-11 flex items-center justify-between px-4 border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 shrink-0 select-none animate-slide-down">
       {/* Left — HOME button + Logo */}
       <div className="flex items-center gap-3">
         <button
@@ -16,7 +16,7 @@ export default function TopNav({ activeTab, onTabChange, latency, online, userNa
           className="font-mono text-[15px] font-bold tracking-[1.5px] text-[#5a8a9a]
                      border border-[rgba(0,240,255,0.12)] rounded px-2.5 py-1
                      hover:text-cyan-glow hover:border-[rgba(0,240,255,0.3)]
-                     hover:bg-[rgba(0,240,255,0.06)] transition-all duration-200
+                     hover:bg-[rgba(0,240,255,0.06)] transition-all duration-300 press-effect
                      flex items-center gap-1.5"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -41,9 +41,9 @@ export default function TopNav({ activeTab, onTabChange, latency, online, userNa
             key={tab.key}
             onClick={() => onTabChange(tab.key)}
             className={clsx(
-              'font-mono text-[11px] font-semibold tracking-[1.5px] px-3 py-1 rounded transition-all duration-200',
+              'font-mono text-[11px] font-semibold tracking-[1.5px] px-3 py-1 rounded transition-all duration-300',
               activeTab === tab.key
-                ? 'text-cyan-glow bg-[rgba(0,240,255,0.08)] border border-[rgba(0,240,255,0.15)]'
+                ? 'text-cyan-glow bg-[rgba(0,240,255,0.08)] border border-[rgba(0,240,255,0.15)] shadow-[0_0_12px_rgba(0,240,255,0.06)]'
                 : 'text-[#3a6a7a] hover:text-[#5a8a9a] border border-transparent hover:border-[rgba(0,240,255,0.06)]',
             )}
           >

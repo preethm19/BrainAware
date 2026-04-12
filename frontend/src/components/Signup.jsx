@@ -51,15 +51,16 @@ export default function Signup({ onSignup, onSwitchToLogin }) {
     border border-[rgba(0,240,255,0.15)] rounded-lg py-3 px-4
     focus:outline-none focus:border-[rgba(0,240,255,0.5)]
     focus:shadow-[0_0_20px_rgba(0,240,255,0.08)]
-    placeholder-[#3a6a7a] transition-all duration-200`;
+    placeholder-[#3a6a7a] transition-all duration-300`;
 
   return (
     <div className="h-screen flex items-center justify-center relative">
       <div className="glass-panel glow-border-hover rounded-2xl p-8 w-[420px] max-w-[90vw]
                       border border-[rgba(0,240,255,0.12)]
-                      shadow-[0_0_80px_rgba(0,240,255,0.06)]">
+                      shadow-[0_0_80px_rgba(0,240,255,0.06)]
+                      animate-scale-in">
         {/* Logo */}
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 stagger-item" style={{ '--i': 0 }}>
           <h1 className="font-mono text-[22px] font-bold tracking-[4px] text-cyan-glow glow-text">
             BRAIN<span className="text-[rgba(0,240,255,0.4)]">//</span>AWARE
           </h1>
@@ -69,13 +70,13 @@ export default function Signup({ onSignup, onSwitchToLogin }) {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          <div>
+          <div className="stagger-item" style={{ '--i': 1 }}>
             <label className="section-label block mb-1.5">Full Name</label>
             <input type="text" value={form.name} onChange={(e) => update('name', e.target.value)}
               className={inputCls} placeholder="Your name" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 stagger-item" style={{ '--i': 2 }}>
             <div>
               <label className="section-label block mb-1.5">Age</label>
               <input type="number" min="1" max="120" value={form.age}
@@ -95,20 +96,20 @@ export default function Signup({ onSignup, onSwitchToLogin }) {
             </div>
           </div>
 
-          <div>
+          <div className="stagger-item" style={{ '--i': 3 }}>
             <label className="section-label block mb-1.5">Username</label>
             <input type="text" value={form.username} onChange={(e) => update('username', e.target.value)}
               className={inputCls} placeholder="Choose a username" />
           </div>
 
-          <div>
+          <div className="stagger-item" style={{ '--i': 4 }}>
             <label className="section-label block mb-1.5">Password</label>
             <input type="password" value={form.password} onChange={(e) => update('password', e.target.value)}
               className={inputCls} placeholder="Choose a password" />
           </div>
 
           {error && (
-            <p className="font-mono text-[11px] text-[#ff3355] text-center">{error}</p>
+            <p className="font-mono text-[11px] text-[#ff3355] text-center error-shake">{error}</p>
           )}
 
           <button
@@ -118,7 +119,9 @@ export default function Signup({ onSignup, onSwitchToLogin }) {
                        bg-[rgba(0,240,255,0.1)] text-cyan-glow
                        border border-[rgba(0,240,255,0.25)]
                        hover:bg-[rgba(0,240,255,0.18)] hover:shadow-[0_0_30px_rgba(0,240,255,0.1)]
-                       disabled:opacity-50 transition-all duration-200"
+                       disabled:opacity-50 transition-all duration-300 press-effect
+                       stagger-item"
+            style={{ '--i': 5 }}
           >
             {loading ? 'Creating...' : 'Create Account'}
           </button>

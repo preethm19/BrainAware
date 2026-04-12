@@ -77,6 +77,7 @@ body::after {
   border: 1px solid var(--panel-border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  transition: background 0.3s ease, border-color 0.35s ease, box-shadow 0.35s ease, transform 0.3s ease;
 }
 
 /* Section header label */
@@ -97,11 +98,12 @@ body::after {
 
 /* Cyan glow border on hover */
 .glow-border-hover {
-  transition: border-color 0.3s, box-shadow 0.3s;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.25s ease;
 }
 .glow-border-hover:hover {
   border-color: rgba(0, 240, 255, 0.2) !important;
   box-shadow: 0 0 12px rgba(0, 240, 255, 0.06), inset 0 0 12px rgba(0, 240, 255, 0.03);
+  transform: translateY(-1px);
 }
 
 /* Monospace data value */
@@ -217,6 +219,138 @@ body::after {
   box-shadow: 0 0 6px var(--slider-color, #00f0ff);
   cursor: pointer;
   border: none;
+}
+
+/* ── Page morph transitions ─────────────────────────────────── */
+@keyframes page-morph-in {
+  0%   { opacity: 0; transform: scale(0.96); filter: blur(6px); }
+  60%  { opacity: 1; filter: blur(1px); }
+  100% { opacity: 1; transform: scale(1);   filter: blur(0px); }
+}
+@keyframes page-morph-out {
+  0%   { opacity: 1; transform: scale(1);    filter: blur(0px); }
+  100% { opacity: 0; transform: scale(1.03); filter: blur(6px); }
+}
+.page-transition {
+  animation: page-morph-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Auth form cross-fade (login ↔ signup) */
+@keyframes auth-slide-in {
+  0%   { opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0)    scale(1);    filter: blur(0); }
+}
+.auth-transition {
+  animation: auth-slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Staggered entrance (apply to children via CSS variable --i) ── */
+@keyframes stagger-up {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(3px); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    filter: blur(0); }
+}
+.stagger-item {
+  opacity: 0;
+  animation: stagger-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+
+/* ── Chat message entrance ──────────────────────────────────── */
+@keyframes msg-slide-left {
+  from { opacity: 0; transform: translateX(-24px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0)     scale(1); }
+}
+@keyframes msg-slide-right {
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0)    scale(1); }
+}
+.msg-in-assistant {
+  animation: msg-slide-left 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.msg-in-user {
+  animation: msg-slide-right 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Glow breathing (CTA buttons) ───────────────────────────── */
+@keyframes glow-breathe {
+  0%, 100% { box-shadow: 0 0 12px rgba(0, 240, 255, 0.1), 0 0 40px rgba(0, 240, 255, 0.04); }
+  50%      { box-shadow: 0 0 20px rgba(0, 240, 255, 0.2), 0 0 60px rgba(0, 240, 255, 0.08); }
+}
+.glow-breathe {
+  animation: glow-breathe 3s ease-in-out infinite;
+}
+
+/* ── Error shake ────────────────────────────────────────────── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%      { transform: translateX(-6px); }
+  30%      { transform: translateX(5px); }
+  45%      { transform: translateX(-4px); }
+  60%      { transform: translateX(3px); }
+  75%      { transform: translateX(-2px); }
+}
+.error-shake {
+  animation: shake 0.45s ease-out;
+}
+
+/* ── Button press micro-interaction ─────────────────────────── */
+.press-effect {
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+.press-effect:active {
+  transform: scale(0.96);
+}
+
+/* ── Subtle shimmer for loading states ──────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg,
+    transparent 25%,
+    rgba(0, 240, 255, 0.04) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+/* ── Soft fade-in for sections ──────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Typing indicator glow pulse ────────────────────────────── */
+@keyframes dot-glow {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); }
+  40%           { opacity: 1;   transform: scale(1.1); }
+}
+.typing-dot {
+  animation: dot-glow 1.4s ease-in-out infinite;
+}
+
+/* ── Quick action hover ripple ──────────────────────────────── */
+.quick-action {
+  position: relative;
+  overflow: hidden;
+}
+.quick-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%),
+    rgba(0, 240, 255, 0.12) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.quick-action:hover::after {
+  opacity: 1;
 }
 
 /* ── Three.js canvas glow ───────────────────────────────────── */

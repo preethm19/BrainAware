@@ -38,9 +38,10 @@ export default function Login({ onLogin, onSwitchToSignup }) {
     <div className="h-screen flex items-center justify-center relative">
       <div className="glass-panel glow-border-hover rounded-2xl p-8 w-[400px] max-w-[90vw]
                       border border-[rgba(0,240,255,0.12)]
-                      shadow-[0_0_80px_rgba(0,240,255,0.06)]">
+                      shadow-[0_0_80px_rgba(0,240,255,0.06)]
+                      animate-scale-in">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-8 stagger-item" style={{ '--i': 0 }}>
           <h1 className="font-mono text-[22px] font-bold tracking-[4px] text-cyan-glow glow-text">
             BRAIN<span className="text-[rgba(0,240,255,0.4)]">//</span>AWARE
           </h1>
@@ -50,7 +51,7 @@ export default function Login({ onLogin, onSwitchToSignup }) {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
+          <div className="stagger-item" style={{ '--i': 1 }}>
             <label className="section-label block mb-1.5">Username</label>
             <input
               type="text"
@@ -60,12 +61,12 @@ export default function Login({ onLogin, onSwitchToSignup }) {
                          border border-[rgba(0,240,255,0.15)] rounded-lg py-3 px-4
                          focus:outline-none focus:border-[rgba(0,240,255,0.5)]
                          focus:shadow-[0_0_20px_rgba(0,240,255,0.08)]
-                         placeholder-[#3a6a7a] transition-all duration-200"
+                         placeholder-[#3a6a7a] transition-all duration-300"
               placeholder="Enter username"
             />
           </div>
 
-          <div>
+          <div className="stagger-item" style={{ '--i': 2 }}>
             <label className="section-label block mb-1.5">Password</label>
             <input
               type="password"
@@ -75,13 +76,13 @@ export default function Login({ onLogin, onSwitchToSignup }) {
                          border border-[rgba(0,240,255,0.15)] rounded-lg py-3 px-4
                          focus:outline-none focus:border-[rgba(0,240,255,0.5)]
                          focus:shadow-[0_0_20px_rgba(0,240,255,0.08)]
-                         placeholder-[#3a6a7a] transition-all duration-200"
+                         placeholder-[#3a6a7a] transition-all duration-300"
               placeholder="Enter password"
             />
           </div>
 
           {error && (
-            <p className="font-mono text-[11px] text-[#ff3355] text-center">{error}</p>
+            <p className="font-mono text-[11px] text-[#ff3355] text-center error-shake">{error}</p>
           )}
 
           <button
@@ -91,7 +92,9 @@ export default function Login({ onLogin, onSwitchToSignup }) {
                        bg-[rgba(0,240,255,0.1)] text-cyan-glow
                        border border-[rgba(0,240,255,0.25)]
                        hover:bg-[rgba(0,240,255,0.18)] hover:shadow-[0_0_30px_rgba(0,240,255,0.1)]
-                       disabled:opacity-50 transition-all duration-200"
+                       disabled:opacity-50 transition-all duration-300 press-effect
+                       stagger-item"
+            style={{ '--i': 3 }}
           >
             {loading ? 'Connecting...' : 'Sign In'}
           </button>

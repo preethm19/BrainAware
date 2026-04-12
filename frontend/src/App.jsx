@@ -98,16 +98,21 @@ export default function App() {
     setCurrentView('HOME');
   }, [userId, sessionId]);
 
+  // ── Resolve which top-level view key to use for transitions ──
+  const viewKey = !userId ? `auth-${authView}` : currentView;
+
   // ── If not authenticated, show login/signup ───────────────
   if (!userId) {
     return (
-      <div className="h-screen flex flex-col overflow-hidden relative">
+      <div key={viewKey} className="h-screen flex flex-col overflow-hidden relative page-transition">
         <ScanLines />
-        {authView === 'login' ? (
-          <Login onLogin={handleAuth} onSwitchToSignup={() => setAuthView('signup')} />
-        ) : (
-          <Signup onSignup={handleAuth} onSwitchToLogin={() => setAuthView('login')} />
-        )}
+        <div key={authView} className="auth-transition flex-1 flex flex-col">
+          {authView === 'login' ? (
+            <Login onLogin={handleAuth} onSwitchToSignup={() => setAuthView('signup')} />
+          ) : (
+            <Signup onSignup={handleAuth} onSwitchToLogin={() => setAuthView('login')} />
+          )}
+        </div>
       </div>
     );
   }
@@ -115,7 +120,7 @@ export default function App() {
   // ── HOME view ─────────────────────────────────────────────
   if (currentView === 'HOME') {
     return (
-      <div className="h-screen flex flex-col overflow-hidden relative">
+      <div key={viewKey} className="h-screen flex flex-col overflow-hidden relative page-transition">
         <ScanLines />
         <Home
           userId={userId}
@@ -129,7 +134,7 @@ export default function App() {
 
   // ── SESSION view (existing 65:35 dashboard) ───────────────
   return (
-    <div className="h-screen flex flex-col overflow-hidden relative">
+    <div key={viewKey} className="h-screen flex flex-col overflow-hidden relative page-transition">
       {/* ── Top navigation ──────────────────────────────────── */}
       <TopNav
         activeTab={activeTab}

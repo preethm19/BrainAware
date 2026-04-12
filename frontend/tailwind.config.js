@@ -22,6 +22,10 @@ export default {
         'scan-line': 'scan 8s linear infinite',
         'flicker': 'flicker 4s ease-in-out infinite',
         'fade-in': 'fadeIn 0.3s ease-out',
+        'slide-up': 'slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'slide-down': 'slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'scale-in': 'scaleIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'glow-pulse': 'glowPulse 3s ease-in-out infinite',
       },
       keyframes: {
         scan: {
@@ -38,6 +42,22 @@ export default {
         fadeIn: {
           from: { opacity: '0', transform: 'translateY(4px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideUp: {
+          from: { opacity: '0', transform: 'translateY(16px) scale(0.97)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        slideDown: {
+          from: { opacity: '0', transform: 'translateY(-12px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        scaleIn: {
+          from: { opacity: '0', transform: 'scale(0.92)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
+        glowPulse: {
+          '0%, 100%': { boxShadow: '0 0 8px rgba(0,240,255,0.08)' },
+          '50%': { boxShadow: '0 0 20px rgba(0,240,255,0.18), 0 0 50px rgba(0,240,255,0.06)' },
         },
       },
     },

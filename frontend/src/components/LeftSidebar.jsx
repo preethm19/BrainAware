@@ -43,7 +43,7 @@ function StatusDot({ status }) {
 
 function VitalCard({ label, value, unit, color = 'text-cyan-glow' }) {
   return (
-    <div className="glass-panel glow-border-hover rounded-lg p-2.5 flex flex-col items-center text-center">
+    <div className="glass-panel glow-border-hover rounded-lg p-2.5 flex flex-col items-center text-center transition-all duration-300">
       <span className="section-label" style={{ fontSize: '9px' }}>{label}</span>
       <span className={clsx('data-value text-[20px] font-bold leading-tight mt-0.5', color)}>
         {value}
@@ -93,7 +93,7 @@ export default function LeftSidebar({
     <aside className="w-[35%] shrink-0 border-r border-panel-border bg-[rgba(0,6,10,0.6)] overflow-y-auto flex flex-col gap-4 p-4">
 
       {/* ── Hemodynamics ───────────────────────────────────── */}
-      <section>
+      <section className="stagger-item" style={{ '--i': 0 }}>
         <p className="section-label mb-2.5">
           Hemodynamics
           <span className="ml-1.5 text-[#00ff88]">(LIVE)</span>
@@ -107,14 +107,14 @@ export default function LeftSidebar({
       </section>
 
       {/* ── Detected State ─────────────────────────────────── */}
-      <section>
+      <section className="stagger-item" style={{ '--i': 1 }}>
         <div className="flex items-center justify-between mb-2.5">
           <p className="section-label mb-0">Detected State</p>
           {/* Auto/Manual toggle */}
           <button
             onClick={() => setManualMode((m) => !m)}
             className={clsx(
-              'font-mono text-[8px] font-bold tracking-[1px] px-2 py-0.5 rounded border transition-all duration-200',
+              'font-mono text-[8px] font-bold tracking-[1px] px-2 py-0.5 rounded border transition-all duration-300 press-effect',
               manualMode
                 ? 'text-[#FFD740] border-[rgba(255,215,64,0.3)] bg-[rgba(255,215,64,0.08)]'
                 : 'text-[#00ff88] border-[rgba(0,255,136,0.2)] bg-[rgba(0,255,136,0.06)]',
