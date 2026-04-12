@@ -81,7 +81,8 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
     <div className="h-screen flex flex-col overflow-hidden relative">
       {/* ── Top bar ─────────────────────────────────────────── */}
       <header className="h-12 shrink-0 flex items-center justify-between px-6
-                          border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 select-none">
+                          border-b border-panel-border bg-[rgba(0,6,12,0.85)] backdrop-blur-md z-30 select-none
+                          animate-slide-down">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[15px] font-bold tracking-[3px] text-cyan-glow glow-text">
             BRAIN<span className="text-[rgba(0,240,255,0.4)]">//</span>AWARE
@@ -98,7 +99,7 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
             onClick={onLogout}
             className="font-mono text-[18px] font-bold tracking-[1px] text-[#ff3355] opacity-60
                        hover:opacity-100 border border-[rgba(255,51,85,0.2)] rounded px-2.5 py-1
-                       hover:bg-[rgba(255,51,85,0.08)] transition-all duration-200"
+                       hover:bg-[rgba(255,51,85,0.08)] transition-all duration-200 press-effect"
           >
             LOGOUT
           </button>
@@ -109,7 +110,7 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
       <div className="flex-1 flex min-h-0 p-4 gap-4">
 
         {/* ══ Left: Past Sessions (40%) ══════════════════════ */}
-        <aside className="w-[40%] shrink-0 flex flex-col gap-3 overflow-hidden">
+        <aside className="w-[40%] shrink-0 flex flex-col gap-3 overflow-hidden animate-slide-up">
           <div className="flex items-center justify-between">
             <p className="section-label">Past Sessions</p>
             <span className="font-mono text-[9px] text-[#3a6a7a]">
@@ -130,12 +131,14 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
                 </div>
               </div>
             )}
-            {sessions.map((s) => {
+            {sessions.map((s, idx) => {
               const stateColor = MOOD_COLOR[s.dominant_state] || MOOD_COLOR.Unknown;
               return (
                 <div
                   key={s.session_id}
-                  className="glass-panel glow-border-hover rounded-xl p-3.5 transition-all duration-200"
+                  className="glass-panel glow-border-hover rounded-xl p-3.5 transition-all duration-200
+                             stagger-item press-effect"
+                  style={{ '--i': idx }}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="font-mono text-[10px] text-[#6a9aaa]">
@@ -175,7 +178,7 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
         <main className="flex-1 flex flex-col gap-4 min-h-0">
 
           {/* ── User Details Card ──────────────────────────── */}
-          <section className="glass-panel glow-border-hover rounded-2xl p-6">
+          <section className="glass-panel glow-border-hover rounded-2xl p-6 stagger-item" style={{ '--i': 0 }}>
             <p className="section-label mb-4">User Profile</p>
             <div className="grid grid-cols-3 gap-4">
               <div className="flex flex-col">
@@ -242,7 +245,7 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
           </section>
 
           {/* ── Start Session Area ─────────────────────────── */}
-          <section className="flex-1 flex flex-col items-center justify-center gap-5 glass-panel glow-border-hover rounded-2xl p-8 relative">
+          <section className="flex-1 flex flex-col items-center justify-center gap-5 glass-panel glow-border-hover rounded-2xl p-8 relative stagger-item" style={{ '--i': 2 }}>
 
             {/* Title */}
             <div className="text-center mb-2">
@@ -321,13 +324,13 @@ export default function Home({ userId, userName, onLogout, onStartSession }) {
                   'hover:bg-[rgba(0,240,255,0.15)] hover:border-[rgba(0,240,255,0.5)]',
                   'hover:shadow-[0_0_40px_rgba(0,240,255,0.12),0_0_80px_rgba(0,240,255,0.06)]',
                   'disabled:opacity-50 disabled:cursor-wait',
-                  'transition-all duration-300',
+                  'transition-all duration-300 glow-breathe press-effect',
                 )}
               >
                 {/* Animated ring */}
                 <span className="absolute inset-0 rounded-2xl border-2 border-[rgba(0,240,255,0.1)]
                                  group-hover:border-[rgba(0,240,255,0.2)]
-                                 animate-pulse pointer-events-none" />
+                                 animate-pulse-slow pointer-events-none" />
                 {checking ? (
                   <span className="flex items-center gap-3">
                     <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none">

@@ -64,7 +64,11 @@ try:
     from scripts.hardware_stream import HardwareStream
     # Attempt to connect to Arduino
     stream = HardwareStream(clf, com_port='COM6', baud_rate=115200)
+    print("=" * 80)
+    print("=" * 80)
     print("      [+] SUCCESS: Arduino Live Hardware detected on COM18.")
+    print("=" * 80)
+    print("=" * 80)
 except Exception as e:
     print(f"      [-] Hardware not found ({e}).")
     print("      [+] Falling back to Simulated .npz Data.")
@@ -88,6 +92,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Serve built React frontend if available (Docker production mode) ─────────
+_FRONTEND_DIR = _PROJECT_ROOT / "frontend" / "dist"
+if _FRONTEND_DIR.is_dir():
+    from fastapi.staticfiles import StaticFiles
+    from fastapi.responses import FileResponse
+
+    @app.get("/")
+    def serve_index():
+        return FileResponse(_FRONTEND_DIR / "index.html")
+
+    # Mount static assets AFTER API routes so /api/* routes take precedence
+    app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")
 
 @app.get("/api/raw_eeg")
 def api_raw_eeg():
@@ -323,8 +340,10 @@ def main() -> None:
     if not stream.is_running:
         stream.start()
 
+    import os
+    host = os.getenv("HOST", "127.0.0.1")
     print("[4/4] Starting FastAPI server ...\n")
-    uvicorn.run(app, host="127.0.0.1", port=7860, log_level="info")
+    uvicorn.run(app, host=host, port=7860, log_level="info")
 
 
 if __name__ == "__main__":

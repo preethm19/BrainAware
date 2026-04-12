@@ -287,7 +287,7 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                        text-[#5a8a9a] hover:text-white
                        border border-[rgba(0,240,255,0.12)] hover:border-[rgba(255,255,255,0.25)]
                        hover:bg-[rgba(255,255,255,0.05)]
-                       px-4 py-1.5 rounded-lg transition-all duration-200"
+                       px-4 py-1.5 rounded-lg transition-all duration-300 press-effect"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="2" strokeLinecap="round">
@@ -314,7 +314,7 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                     { label: '😰 I feel overwhelmed', prompt: 'I feel overwhelmed right now. Can you help me?' },
                     { label: '🫁 Guide a breathing exercise', prompt: 'Can you guide me through a calming breathing exercise?' },
                     { label: '🧠 Read my brain state', prompt: 'What does my current brain state look like? How am I doing?' },
-                  ].map((action) => (
+                  ].map((action, idx) => (
                     <button
                       key={action.label}
                       onClick={() => sendMessage(action.prompt)}
@@ -324,7 +324,9 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                                  border border-[rgba(0,240,255,0.12)]
                                  hover:bg-[rgba(0,240,255,0.08)] hover:text-cyan-glow
                                  hover:shadow-[0_0_20px_rgba(0,240,255,0.06)]
-                                 disabled:opacity-40 transition-all duration-200 cursor-pointer"
+                                 disabled:opacity-40 transition-all duration-300 cursor-pointer
+                                 quick-action press-effect stagger-item"
+                      style={{ '--i': idx }}
                     >
                       {action.label}
                     </button>
@@ -338,8 +340,8 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                   className={clsx(
                     'max-w-[80%] rounded-2xl px-5 py-4 shadow-sm',
                     msg.role === 'user'
-                      ? 'self-end bg-[rgba(0,240,255,0.07)] border border-[rgba(0,240,255,0.15)] rounded-br-md'
-                      : 'self-start bg-[rgba(255,255,255,0.025)] border border-[rgba(255,255,255,0.06)] rounded-bl-md',
+                      ? 'self-end bg-[rgba(0,240,255,0.07)] border border-[rgba(0,240,255,0.15)] rounded-br-md msg-in-user'
+                      : 'self-start bg-[rgba(255,255,255,0.025)] border border-[rgba(255,255,255,0.06)] rounded-bl-md msg-in-assistant',
                   )}
                 >
                   {/* Sender label */}
@@ -359,14 +361,14 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
               {/* Typing indicator */}
               {typing && (
                 <div className="self-start max-w-[80%] bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]
-                                rounded-2xl rounded-bl-md px-5 py-4">
+                                rounded-2xl rounded-bl-md px-5 py-4 msg-in-assistant">
                   <p className="font-mono text-[8px] tracking-[1.5px] text-[#5a7a8a] uppercase mb-2">
                     BRAINAWARE AI
                   </p>
                   <div className="flex items-center gap-1.5 h-5">
-                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 typing-dot" style={{ animationDelay: '0ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 typing-dot" style={{ animationDelay: '200ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cyan-glow/50 typing-dot" style={{ animationDelay: '400ms' }} />
                   </div>
                 </div>
               )}
@@ -389,8 +391,8 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                              border border-[rgba(0,240,255,0.15)]
                              rounded-xl py-4 pl-5 pr-14
                              focus:outline-none focus:border-[rgba(0,240,255,0.5)]
-                             focus:shadow-[0_0_20px_rgba(0,240,255,0.08)]
-                             placeholder-[#3a6a7a] transition-all duration-200
+                             focus:shadow-[0_0_20px_rgba(0,240,255,0.08),0_0_40px_rgba(0,240,255,0.04)]
+                             placeholder-[#3a6a7a] transition-all duration-300
                              disabled:opacity-60"
                 />
                 <button
@@ -399,7 +401,7 @@ export default function ChatWindow({ open, onClose, mood, userId, sessionId, onN
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-lg
                              bg-[rgba(0,240,255,0.08)] hover:bg-[rgba(0,240,255,0.18)]
                              text-cyan-glow disabled:opacity-30 disabled:hover:bg-transparent
-                             transition-all duration-200"
+                             transition-all duration-200 press-effect"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
