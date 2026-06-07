@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --cream: #f5f0e8;
+    --cream-light: #faf7f2;
+    --cream-dark: #ede8e0;
+    --border: #d4c9b8;
+    --border-dark: #a89880;
+    --text-primary: #1a1a1a;
+    --text-secondary: #7a6f63;
+    --text-muted: #a89880;
+    --accent-green: #4a7c59;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply font-sans text-ink antialiased;
+    background-color: var(--cream);
+    /* Warm engineering-notebook dot grid — 24px spacing at 50% alpha */
+    background-image: radial-gradient(
+      circle,
+      rgba(184, 168, 152, 0.5) 1px,
+      transparent 1px
+    );
+    background-size: 24px 24px;
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-sans text-ink;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  /* Flat parchment card — no glass, no blur */
+  .card {
+    background-color: var(--cream-light);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    transition: all 300ms ease;
+  }
+
+  /* Solid surface that masks the page dot-grid (used by navbar / status bar) */
+  .surface-flat {
+    background-color: var(--cream);
+  }
+
+  .surface-sunk {
+    background-color: var(--cream-dark);
+  }
+}
+
+/* Smooth scroll feel */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Selection color */
+::selection {
+  background: #d4c9b8;
+  color: #1a1a1a;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Smooth morph transitions
+   ══════════════════════════════════════════════════════════════ */
+
+/* Page morph — applied to each route wrapper */
+@keyframes page-morph-in {
+  0%   { opacity: 0; transform: scale(0.97) translateY(6px); filter: blur(4px); }
+  60%  { opacity: 1; filter: blur(0.5px); }
+  100% { opacity: 1; transform: scale(1)   translateY(0);    filter: blur(0); }
+}
+.page-morph {
+  animation: page-morph-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Staggered entrance for child items (set --i via style) */
+@keyframes stagger-up {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(2px); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    filter: blur(0); }
+}
+.stagger-item {
+  opacity: 0;
+  animation: stagger-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+
+/* Chat message entrance */
+@keyframes msg-slide-left {
+  from { opacity: 0; transform: translateX(-20px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0)     scale(1); }
+}
+@keyframes msg-slide-right {
+  from { opacity: 0; transform: translateX(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0)    scale(1); }
+}
+.msg-in-ai {
+  animation: msg-slide-left 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.msg-in-user {
+  animation: msg-slide-right 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.msg-in-typing {
+  animation: msg-slide-left 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Button press micro-interaction */
+.press-effect {
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+.press-effect:active {
+  transform: scale(0.96);
+}
+
+/* Section fade-up */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Card hover lift — enhances the existing .card transition */
+.card {
+  transition: all 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Typing dots */
+@keyframes dot-glow {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); }
+  40%           { opacity: 1;   transform: scale(1.1); }
+}
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a89880;
+  animation: dot-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes blizzard {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(20px, 60px); }
+}
+
+.focus-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  cursor: pointer;
+  border: 2px solid #f5f0e8;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.focus-slider::-webkit-slider-runnable-track {
+  width: 6px;
+  border-radius: 3px;
+}

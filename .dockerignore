@@ -1,0 +1,49 @@
+# ── Version control ──────────────────────────────────────────
+.git
+.gitignore
+
+# ── Python ──────────────────────────────────────────────────
+venv/
+venv.bak/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Environment / secrets ──────────────────────────────────
+.env
+.env.*
+
+# ── Node / frontend build artefacts ─────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ── IDE / editor ────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Training / raw data (not needed at runtime) ────────────
+training_the_model/
+dataset_conversion/
+Arduino script/
+port_detection/
+
+# ── Misc ────────────────────────────────────────────────────
+*.ipynb
+.ipynb_checkpoints/
+*.md
+LICENSE
+flow.txt
+Dockerfile
+.dockerignore

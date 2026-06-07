@@ -1,0 +1,44 @@
+# ── Python ─────────────────────────────────────────────────────
+venv/
+venv.bak/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Jupyter ─────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Environment variables (never commit secrets) ────────────────
+.env
+
+# ── Node / React frontend ───────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ── Logs & temp ─────────────────────────────────────────────────
+*.log
+logs/
+temp/
+
+# ── OS generated ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+
+# ── Data (ignore all content, keep folder structure via .gitkeep) ──
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+raw_data/
+
+# ── NOTE: models/ is intentionally tracked (small .pth + .pkl files).
+# ── Do NOT add ignore rules for models/.
+local_db/*
+
+graphify-out/
